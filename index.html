@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<title>献立帳</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--primary:#3f8472;--accent:#6f86c2;--paper:#eef4ee;--wash:#e1ebe2;--line:#cadfce;--ink:#26302b;--muted:#647269;}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{margin:0;font-family:'Noto Sans JP','Hiragino Kaku Gothic ProN','Yu Gothic',sans-serif;color:var(--ink);
+  background:radial-gradient(120% 80% at 80% -10%, var(--wash) 0%, transparent 55%), var(--paper);
+  min-height:100vh;padding:0 0 calc(70px + env(safe-area-inset-bottom));line-height:1.7;
+  -webkit-text-size-adjust:100%;transition:background .5s ease,color .5s ease;}
+.mincho{font-family:'Shippori Mincho','Hiragino Mincho ProN','Yu Mincho',serif;}
+.wrap{max-width:880px;margin:0 auto;padding:0 max(20px,env(safe-area-inset-left)) 0 max(20px,env(safe-area-inset-right));}
+.head{padding:38px 0 22px;}
+.eyebrow{font-size:12px;letter-spacing:.32em;color:var(--muted);margin:0 0 10px;}
+.titlerow{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;}
+.title{font-size:clamp(34px,9vw,52px);font-weight:700;margin:0;letter-spacing:.04em;}
+.stamp{display:inline-grid;place-items:center;width:60px;height:60px;flex:none;border:1.5px solid var(--primary);
+  color:var(--primary);border-radius:8px;font-family:'Shippori Mincho',serif;line-height:1;transition:.5s;}
+.stamp b{font-size:25px;font-weight:600;} .stamp span{font-size:9px;letter-spacing:.2em;margin-top:3px;}
+.rule{height:1px;background:var(--line);margin:20px 0 0;position:relative;}
+.rule::before{content:"";position:absolute;left:0;top:-1px;width:64px;height:3px;background:var(--primary);}
+.offline{font-size:11.5px;color:var(--muted);margin:14px 0 0;display:flex;align-items:center;gap:7px;}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:none;}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px 20px;margin-top:22px;box-shadow:0 1px 0 rgba(0,0,0,.02);}
+.h{font-family:'Shippori Mincho',serif;font-size:19px;font-weight:600;margin:0 0 4px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;}
+.h small{font-family:'Noto Sans JP',sans-serif;font-size:11px;font-weight:400;color:var(--muted);letter-spacing:.08em;}
+.list{margin:6px 0 4px;}
+.li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);}
+.li-name{flex:1;min-width:0;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.qty{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--paper);flex:none;}
+.qty button{width:36px;height:38px;border:0;background:none;font-size:18px;color:var(--primary);cursor:pointer;line-height:1;}
+.qty button:active{background:var(--wash);}
+.qty .c{min-width:40px;text-align:center;font-family:'Shippori Mincho',serif;font-size:15px;}
+.unit{border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink);font-family:inherit;font-size:16px;padding:8px 6px;height:38px;flex:none;}
+.del{flex:none;border:0;background:none;color:var(--muted);font-size:20px;cursor:pointer;width:32px;height:38px;}
+.del:active{color:var(--primary);}
+.empty{font-size:13px;color:var(--muted);padding:4px 0 12px;}
+.inputrow{display:flex;gap:8px;margin-top:14px;}
+.input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:12px 13px;font-size:16px;font-family:inherit;color:var(--ink);background:var(--paper);outline:none;transition:.2s;}
+.input:focus{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 16%,transparent);}
+.add{border:1px solid var(--primary);background:var(--primary);color:#fff;border-radius:10px;padding:0 18px;font-size:15px;font-weight:500;cursor:pointer;font-family:inherit;white-space:nowrap;min-height:46px;}
+.add:active{filter:brightness(.94);}
+.suglabel{font-size:11.5px;color:var(--muted);letter-spacing:.06em;margin:18px 0 9px;}
+.sugs{display:flex;flex-wrap:wrap;gap:8px;}
+.chip{border:1px dashed var(--line);background:none;color:var(--muted);border-radius:999px;padding:8px 13px;font-size:13.5px;cursor:pointer;font-family:inherit;transition:.18s;min-height:38px;}
+.chip:active{border-style:solid;border-color:var(--accent);color:var(--accent);}
+.chip:disabled{opacity:.3;cursor:default;}
+@media (hover:hover){.chip:hover:enabled{border-style:solid;border-color:var(--accent);color:var(--accent);}
+  .add:hover{filter:brightness(1.06);} .go:hover{background:var(--primary);} .dish:hover{background:var(--wash);}
+  .stab:hover:not(.on){border-color:var(--primary);} .regen:hover{border-color:var(--primary);color:var(--primary);}}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:8px;}
+.field{display:flex;flex-direction:column;gap:9px;}
+.field.full{grid-column:1 / -1;}
+.flabel{font-size:12px;letter-spacing:.1em;color:var(--muted);}
+.step{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden;width:fit-content;background:var(--paper);}
+.step button{width:46px;height:46px;border:0;background:none;font-size:20px;cursor:pointer;color:var(--primary);}
+.step button:active{background:var(--wash);}
+.step button:disabled{color:var(--line);cursor:default;background:none;}
+.step .num{min-width:62px;text-align:center;font-family:'Shippori Mincho',serif;font-size:17px;}
+.step .num b{font-size:23px;}
+.seasons{display:flex;gap:6px;flex-wrap:wrap;}
+.stab{border:1px solid var(--line);background:var(--paper);border-radius:9px;padding:8px 0;width:58px;cursor:pointer;font-family:inherit;text-align:center;transition:.2s;color:var(--muted);min-height:46px;}
+.stab b{font-family:'Shippori Mincho',serif;font-size:17px;display:block;line-height:1.2;}
+.stab span{font-size:9.5px;letter-spacing:.1em;}
+.stab.on{border-color:var(--primary);background:var(--primary);color:#fff;}
+.ctab{border:1px solid var(--line);background:var(--paper);border-radius:9px;padding:0 18px;height:46px;cursor:pointer;font-family:'Shippori Mincho',serif;font-size:16px;color:var(--muted);transition:.2s;}
+.ctab.on{border-color:var(--primary);background:var(--primary);color:#fff;}
+.go{margin-top:24px;width:100%;border:0;border-radius:12px;padding:17px;cursor:pointer;background:var(--ink);color:var(--paper);font-family:'Shippori Mincho',serif;font-size:17px;letter-spacing:.08em;transition:.2s;}
+.note{font-size:14px;color:var(--ink);background:var(--wash);border-left:3px solid var(--primary);border-radius:0 10px 10px 0;padding:13px 16px;margin:24px 0 8px;}
+.resultbar{display:flex;justify-content:flex-end;margin:10px 0 14px;}
+.regen{border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:9px;padding:10px 16px;font-size:13px;cursor:pointer;font-family:inherit;transition:.2s;min-height:44px;}
+.regen:active{background:var(--wash);}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.day{background:#fff;border:1px solid var(--line);border-radius:13px;padding:16px 16px 14px;opacity:0;transform:translateY(10px);animation:rise .5s forwards;}
+@keyframes rise{to{opacity:1;transform:none;}}
+.dayhd{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:9px;margin-bottom:8px;}
+.dow{font-family:'Shippori Mincho',serif;font-size:22px;font-weight:600;color:var(--primary);}
+.dow small{font-size:11px;color:var(--muted);margin-left:7px;letter-spacing:.1em;}
+.cz{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:2px 8px;}
+.dish{display:flex;gap:11px;align-items:center;width:100%;text-align:left;border:0;background:none;font-family:inherit;color:inherit;cursor:pointer;padding:8px 6px;margin:0 -6px;border-radius:8px;transition:background .15s;}
+.dish .chev{margin-left:auto;color:var(--line);font-size:17px;align-self:center;}
+.dish:active{background:var(--wash);}
+.dishrow{display:flex;align-items:center;gap:2px;margin:0 -6px;}
+.dishrow .dish{flex:1;min-width:0;margin:0;}
+.ic{flex:none;border:0;background:none;cursor:pointer;width:36px;height:42px;font-size:18px;color:var(--muted);border-radius:8px;line-height:1;}
+.ic:active{background:var(--wash);}
+.ic.fav.on{color:#e0607e;}
+.ic.swap{font-size:16px;}
+.mfav{margin-top:10px;width:100%;border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:10px;padding:11px;cursor:pointer;font-family:inherit;font-size:14px;}
+.mfav.on{border-color:#e0607e;color:#e0607e;background:color-mix(in srgb,#e0607e 8%,#fff);}
+.mfav:active{filter:brightness(.97);}
+.day.noanim{animation:none;opacity:1;transform:none;}
+.meal{margin-top:12px;padding-top:11px;border-top:1px dashed var(--line);}
+.meal:first-of-type{margin-top:2px;padding-top:0;border-top:0;}
+.mealhd{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;}
+.mealname{font-size:13px;color:var(--primary);letter-spacing:.14em;}
+.presets{display:flex;gap:8px;margin-bottom:10px;}
+.preset{border:1px solid var(--line);background:var(--paper);color:var(--muted);border-radius:9px;padding:9px 14px;font-size:13px;cursor:pointer;font-family:inherit;min-height:42px;}
+.preset:active{background:var(--wash);}
+.matrix{display:grid;grid-template-columns:34px repeat(3,1fr);gap:6px;align-items:center;}
+.mcorner{height:34px;}
+.mcol{height:38px;border:1px solid var(--line);background:var(--paper);color:var(--muted);border-radius:8px;font-family:'Shippori Mincho',serif;font-size:13px;cursor:pointer;}
+.mcol.on{background:var(--primary);color:#fff;border-color:var(--primary);}
+.mday{font-family:'Shippori Mincho',serif;font-size:15px;text-align:center;color:var(--ink);}
+.mcell{height:44px;border:1px solid var(--line);background:var(--paper);color:var(--line);border-radius:8px;font-size:16px;cursor:pointer;}
+.mcell.on{background:color-mix(in srgb,var(--primary) 16%,#fff);border-color:var(--primary);color:var(--primary);}
+.mcell:active{filter:brightness(.96);}
+.kc-empty-note{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px;text-align:center;color:var(--muted);font-size:14px;margin-top:18px;}
+@media (hover:hover){.mcell:hover,.mcol:hover:not(.on),.preset:hover{border-color:var(--primary);}}
+@media (hover:hover){.ic:hover{background:var(--wash);} .mfav:hover{border-color:var(--primary);}}
+.badge{flex:none;width:25px;height:25px;border-radius:6px;display:grid;place-items:center;font-family:'Shippori Mincho',serif;font-size:13px;color:#fff;}
+.b-staple{background:var(--accent);} .b-main{background:var(--primary);}
+.b-side{background:color-mix(in srgb,var(--accent) 70%,#fff);} .b-soup{background:color-mix(in srgb,var(--primary) 60%,#fff);}
+.dname{font-size:14.5px;font-weight:500;line-height:1.4;}
+.dnote{font-size:12px;color:var(--muted);display:block;}
+.uses{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0 9px;}
+.use{font-size:11px;padding:3px 8px;border-radius:999px;background:color-mix(in srgb,var(--accent) 24%,#fff);color:var(--ink);}
+.point{font-size:12px;color:var(--muted);display:flex;gap:6px;border-top:1px dashed var(--line);padding-top:9px;}
+.point b{color:var(--primary);font-weight:500;flex:none;}
+.shop ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px;}
+.shop li{font-size:13.5px;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:8px 12px;}
+.shop li::before{content:"＋";color:var(--accent);margin-right:7px;}
+.foot{text-align:center;font-size:11.5px;color:var(--muted);margin-top:30px;letter-spacing:.04em;}
+.overlay{position:fixed;inset:0;background:rgba(20,20,20,.45);display:flex;align-items:center;justify-content:center;padding:18px;z-index:60;animation:fade .2s ease;}
+@keyframes fade{from{opacity:0;}to{opacity:1;}}
+.modal{background:var(--paper);border:1px solid var(--line);border-radius:16px;width:100%;max-width:480px;max-height:86vh;overflow:auto;padding:22px 22px calc(22px + env(safe-area-inset-bottom));animation:pop .24s cubic-bezier(.2,.8,.3,1);}
+@keyframes pop{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:none;}}
+.mhd{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:2px;}
+.mtitle{font-family:'Shippori Mincho',serif;font-size:21px;font-weight:600;margin:0;line-height:1.4;}
+.mserv{font-size:12px;color:var(--muted);margin:2px 0 0;}
+.close{flex:none;border:1px solid var(--line);background:#fff;width:38px;height:38px;border-radius:50%;font-size:18px;color:var(--muted);cursor:pointer;line-height:1;}
+.close:active{background:var(--wash);}
+.mlabel{font-family:'Shippori Mincho',serif;font-size:15px;color:var(--primary);margin:20px 0 9px;border-bottom:1px solid var(--line);padding-bottom:6px;}
+.ing{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:6px 0;border-bottom:1px dotted var(--line);}
+.ing span:last-child{color:var(--muted);white-space:nowrap;}
+.steps{margin:0;padding:0;list-style:none;counter-reset:st;}
+.steps li{position:relative;padding:9px 0 9px 36px;font-size:14px;counter-increment:st;border-bottom:1px solid var(--line);}
+.steps li:last-child{border-bottom:0;}
+.steps li::before{content:counter(st);position:absolute;left:0;top:9px;width:24px;height:24px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;font-family:'Shippori Mincho',serif;font-size:13px;}
+@media (max-width:620px){.controls{grid-template-columns:1fr 1fr;}.grid{grid-template-columns:1fr;}
+  .overlay{align-items:flex-end;padding:0;}.modal{max-width:none;border-radius:18px 18px 0 0;max-height:90vh;}}
+@media (prefers-reduced-motion:reduce){.day,.modal,.overlay{animation:none;opacity:1;transform:none;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="head">
+    <p class="eyebrow">れいぞうこ から いっしゅうかん</p>
+    <div class="titlerow">
+      <h1 class="title mincho">献立帳</h1>
+      <div class="stamp" id="stamp"><b>夏</b><span>6〜8月</span></div>
+    </div>
+    <div class="rule"></div>
+    <p class="offline"><span class="dot"></span>通信もアカウントも不要。約230の献立から、朝・昼・夕をこの画面だけで組み立てます。</p>
+  </header>
+
+  <section class="panel">
+    <h2 class="h mincho">冷蔵庫にあるもの <small>食材と量を入れてください</small></h2>
+    <div id="list"></div>
+    <div class="inputrow">
+      <input class="input" id="draft" placeholder="例：鶏むね肉、なす、豆腐…" />
+      <button class="add" data-act="add-draft">加える</button>
+    </div>
+    <div id="sugGroups"></div>
+    <p class="suglabel" id="seasonLabel">— 夏の旬 —</p>
+    <div class="sugs" id="sugSeason"></div>
+
+    <div class="controls" style="margin-top:26px">
+      <div class="field">
+        <span class="flabel">家族の人数</span>
+        <div class="step">
+          <button data-act="fam-dec">−</button>
+          <span class="num mincho"><b id="famNum">4</b> 人</span>
+          <button data-act="fam-inc">＋</button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="flabel">季節</span>
+        <div class="seasons" id="seasonTabs"></div>
+      </div>
+      <div class="field full">
+        <span class="flabel">料理のジャンル <span style="font-weight:400">（複数選択できます）</span></span>
+        <div class="seasons" id="cuisineTabs"></div>
+      </div>
+      <div class="field full">
+        <span class="flabel">つくる食事 <span style="font-weight:400">（曜日ごとに朝・昼・夕を選べます）</span></span>
+        <div class="presets">
+          <button class="preset" data-act="preset" data-p="dinner">夕食のみ</button>
+          <button class="preset" data-act="preset" data-p="all">朝・昼・夕すべて</button>
+        </div>
+        <div class="matrix" id="mealMatrix"></div>
+      </div>
+    </div>
+    <button class="go mincho" data-act="gen">一週間の献立をつくる</button>
+  </section>
+
+  <div id="results"></div>
+  <p class="foot">献立帳 ／ 冷蔵庫の食材から、季節と栄養を考えた一週間の朝・昼・夕を。</p>
+</div>
+<div id="modalRoot"></div>
+
+<script>
+"use strict";
+const SEASONS = {
+  spring:{label:"春",range:"3〜5月",primary:"#cf7d97",accent:"#8fb06f",paper:"#fbf4f4",wash:"#f3e8ec",line:"#e3cdd4",ink:"#3a2c30",muted:"#7d6b70",
+    suggest:["菜の花","春キャベツ","新じゃが","たけのこ","アスパラ","あさり","鯛","いちご","そら豆","新玉ねぎ"]},
+  summer:{label:"夏",range:"6〜8月",primary:"#3f8472",accent:"#6f86c2",paper:"#eef4ee",wash:"#e1ebe2",line:"#cadfce",ink:"#26302b",muted:"#647269",
+    suggest:["なす","トマト","きゅうり","とうもろこし","オクラ","枝豆","みょうが","ゴーヤ","ズッキーニ","ピーマン"]},
+  autumn:{label:"秋",range:"9〜11月",primary:"#c2703a",accent:"#7e6336",paper:"#f8f1e7",wash:"#eee0cf",line:"#e0cdb4",ink:"#33271c",muted:"#7a6850",
+    suggest:["さつまいも","かぼちゃ","きのこ","さんま","れんこん","里芋","栗","柿","ごぼう","しいたけ"]},
+  winter:{label:"冬",range:"12〜2月",primary:"#3a5f82",accent:"#6f7e8c",paper:"#eef2f5",wash:"#dde6ec",line:"#c5d3dc",ink:"#22303a",muted:"#5d6c75",
+    suggest:["白菜","大根","ほうれん草","ぶり","牡蠣","春菊","かぶ","小松菜","長ねぎ","れんこん"]},
+};
+const SUGGEST_GROUPS = [
+  {label:"肉",items:["鶏むね肉","鶏もも肉","鶏ひき肉","牛肉","豚肉","豚バラ肉","合挽肉","ベーコン","ソーセージ","ハム"]},
+  {label:"魚介",items:["鮭","さば","ぶり","さわら","あじ","まぐろ","えび","いか","あさり","ツナ缶"]},
+  {label:"卵",items:["卵"]},
+  {label:"乳製品",items:["牛乳","ヨーグルト","チーズ","生クリーム"]},
+  {label:"大豆製品",items:["豆腐","厚揚げ","油揚げ","高野豆腐","納豆"]},
+  {label:"野菜",items:["キャベツ","白菜","レタス","ほうれん草","小松菜","春菊","水菜","ニラ","もやし","玉ねぎ","長ねぎ","人参","じゃがいも","ピーマン","パプリカ","なす","トマト","きゅうり","ブロッコリー","アスパラ","かぼちゃ","大根","れんこん","ごぼう","さつまいも","里芋","にんにく","生姜"]},
+  {label:"きのこ",items:["しめじ","しいたけ","えのき","まいたけ","エリンギ"]},
+  {label:"ごはん・麺・その他",items:["ごはん","うどん","そば","焼きそば","パスタ","中華麺","食パン","餃子の皮"]},
+];
+const UNIT_MAP = {鶏むね肉:"g",鶏もも肉:"g",牛肉:"g",豚肉:"g",豚バラ肉:"g",合挽肉:"g",ベーコン:"枚",ソーセージ:"本",ハム:"枚",
+  鮭:"切れ",さば:"切れ",ぶり:"切れ",まぐろ:"g",えび:"尾",いか:"杯",ツナ缶:"缶",牛乳:"本",ヨーグルト:"個",チーズ:"枚",卵:"個",
+  豆腐:"丁",厚揚げ:"枚",油揚げ:"枚",納豆:"パック",
+  キャベツ:"個",白菜:"個",レタス:"個",ほうれん草:"束",小松菜:"束",春菊:"束",水菜:"束",ニラ:"束",もやし:"袋",
+  玉ねぎ:"個",新玉ねぎ:"個",長ねぎ:"本",ネギ:"本",人参:"本",じゃがいも:"個",新じゃが:"個",ピーマン:"個",パプリカ:"個",
+  なす:"本",トマト:"個",きゅうり:"本",ブロッコリー:"株",アスパラ:"本",かぼちゃ:"個",大根:"本",かぶ:"個",れんこん:"節",
+  ごぼう:"本",さつまいも:"本",里芋:"個",しめじ:"パック",しいたけ:"パック",えのき:"袋",きのこ:"パック",にんにく:"片",生姜:"片",
+  ごはん:"杯",うどん:"玉",そば:"玉",焼きそば:"玉",パスタ:"g",中華麺:"玉",食パン:"枚",餃子の皮:"枚",
+  とうもろこし:"本",オクラ:"袋",枝豆:"袋",ゴーヤ:"本",ズッキーニ:"本",そら豆:"袋",たけのこ:"本",菜の花:"束",
+  あさり:"パック",鯛:"切れ",さんま:"尾",牡蠣:"パック",栗:"袋",柿:"個",いちご:"パック",
+  鶏ひき肉:"g",さわら:"切れ",あじ:"尾",かじき:"切れ",いわし:"尾",生クリーム:"ml",高野豆腐:"枚",まいたけ:"パック",エリンギ:"パック",チンゲン菜:"株"};
+const UNITS = ["個","本","枚","切れ","尾","g","丁","パック","袋","束","玉","片","節","杯","缶","適量"];
+const guessUnit = n => UNIT_MAP[n] || "個";
+const defCount = u => (u==="g"?300:1);
+const stepFor = u => (u==="g"?100:1);
+const minFor = u => (u==="g"?50:1);
+
+const PANTRY = new Set(["米","ごはん","ご飯","水","だし","だし汁","醤油","しょうゆ","塩","砂糖","みりん","酒","料理酒","酢","味噌","みそ",
+  "サラダ油","ごま油","オリーブオイル","油","こしょう","胡椒","片栗粉","小麦粉","薄力粉","マヨネーズ","ケチャップ","中濃ソース","ソース","ウスターソース",
+  "めんつゆ","白だし","顆粒だし","和風だし","コンソメ","固形コンソメ","鶏がらスープの素","バター","白ごま","ごま","刻みのり","のり","かつお節","おかか",
+  "カレールー","ハヤシルー","にんにく","しょうが","生姜","パン粉","酒粕","豆板醤","甜麺醤","オイスターソース","紹興酒","花椒","五香粉","ラー油","山椒",
+  "はちみつ","レモン汁","青のり","紅生姜","削り節","昆布","梅干し","生クリーム","デミグラスソース","ホワイトソース","粉チーズ","パルメザン",
+  "ナツメグ","ローリエ","ローズマリー","バジル","パセリ","ポン酢","ごまだれ","マスタード","からし","わさび","柚子こしょう","てんぷら粉","だしの素","ドレッシング","季節の果物",
+  "鷹の爪","バルサミコ酢","黒ごま","三つ葉","押し麦","雑穀ミックス","カレー粉","レモン","すだち"]);
+const MEAT = new Set(["鶏むね肉","鶏もも肉","豚肉","豚バラ肉","牛肉","合挽肉","ソーセージ","ベーコン","ハム","鮭","ぶり","さば","あじ","いわし","さんま","鯛","まぐろ","白身魚","えび","いか","あさり","牡蠣","豆腐","厚揚げ","油揚げ","高野豆腐","卵","モッツァレラ","チーズ","ヨーグルト","ツナ缶","しらす","ちりめんじゃこ","ハム","チャーシュー"]);
+const PJP = {chicken:"鶏肉",pork:"豚肉",beef:"牛肉",fish:"魚介",mince:"ひき肉",egg:"卵",tofu:"大豆製品",none:""};
+
+function d(o){return o;}
+const DISHES = [
+/* ============== 和食 主菜 ============== */
+d({cat:"main",c:"和",name:"鶏むね肉の照り焼き",note:"甘辛だれでしっとり",seasons:["all"],protein:"chicken",ing:[{i:"鶏むね肉",b:400,u:"g"},{i:"醤油",b:2,u:"大さじ"},{i:"みりん",b:2,u:"大さじ"},{i:"砂糖",b:1,u:"大さじ"},{i:"片栗粉",b:null,u:"適量"}],steps:["鶏むね肉をそぎ切りにし片栗粉をまぶす。","両面を焼く。","醤油・みりん・砂糖を煮からめる。"]}),
+d({cat:"main",c:"和",name:"鶏もも肉の唐揚げ",note:"外カリッと中ジューシー",seasons:["all"],protein:"chicken",ing:[{i:"鶏もも肉",b:500,u:"g"},{i:"醤油",b:2,u:"大さじ"},{i:"生姜",b:1,u:"片"},{i:"片栗粉",b:null,u:"適量"}],steps:["一口大に切り醤油と生姜で下味。","片栗粉をまぶす。","170℃で揚げる。"]}),
+d({cat:"main",c:"和",name:"鶏の竜田揚げ",note:"しょうゆ風味",seasons:["all"],protein:"chicken",ing:[{i:"鶏もも肉",b:500,u:"g"},{i:"醤油",b:2,u:"大さじ"},{i:"酒",b:1,u:"大さじ"},{i:"片栗粉",b:null,u:"適量"}],steps:["下味をつける。","片栗粉をまぶす。","からりと揚げる。"]}),
+d({cat:"main",c:"和",name:"鶏もも肉の照り焼き",note:"こんがり香ばしい",seasons:["all"],protein:"chicken",ing:[{i:"鶏もも肉",b:500,u:"g"},{i:"醤油",b:2,u:"大さじ"},{i:"みりん",b:2,u:"大さじ"},{i:"砂糖",b:1,u:"大さじ"}],steps:["皮目から焼く。","余分な脂を拭く。","調味料を煮からめる。"]}),
+d({cat:"main",c:"和",name:"筑前煮",note:"根菜たっぷり",seasons:["autumn","winter"],protein:"chicken",ing:[{i:"鶏もも肉",b:300,u:"g"},{i:"人参",b:1,u:"本"},{i:"れんこん",b:1,u:"節"},{i:"しいたけ",b:1,u:"パック"},{i:"醤油",b:3,u:"大さじ"}],steps:["具材を一口大に切り炒める。","だしと調味料で煮る。","汁気を飛ばす。"]}),
+d({cat:"main",c:"和",name:"鶏つくね",note:"甘辛たれで",seasons:["all"],protein:"chicken",ing:[{i:"鶏ひき肉",b:400,u:"g"},{i:"長ねぎ",b:0.5,u:"本"},{i:"卵",b:1,u:"個"},{i:"醤油",b:2,u:"大さじ"},{i:"みりん",b:2,u:"大さじ"}],steps:["ひき肉とねぎ、卵を練る。","成形して焼く。","たれを煮からめる。"]}),
+d({cat:"main",c:"和",name:"親子丼",note:"ふんわり卵とじ",seasons:["all"],protein:"chicken",oneplate:true,ing:[{i:"鶏もも肉",b:300,u:"g"},{i:"卵",b:4,u:"個"},{i:"玉ねぎ",b:1,u:"個"},{i:"めんつゆ",b:4,u:"大さじ"},{i:"ごはん",b:4,u:"杯"}],steps:["玉ねぎと鶏肉を煮る。","溶き卵を回し入れる。","ごはんにのせる。"]}),
+d({cat:"main",c:"和",name:"チキン南蛮",note:"タルタルで満足",seasons:["all"],protein:"chicken",ing:[{i:"鶏もも肉",b:500,u:"g"},{i:"卵",b:2,u:"個"},{i:"酢",b:2,u:"大さじ"},{i:"砂糖",b:2,u:"大さじ"},{i:"マヨネーズ",b:3,u:"大さじ"}],steps:["鶏肉を揚げ甘酢にくぐらせる。","タルタルを作る。","かけて仕上げる。"]}),
+d({cat:"main",c:"和",name:"豚の生姜焼き",note:"ご飯がすすむ",seasons:["all"],protein:"pork",ing:[{i:"豚肉",b:400,u:"g"},{i:"玉ねぎ",b:1,u:"個"},{i:"生姜",b:1,u:"片"},{i:"醤油",b:2,u:"大さじ"},{i:"みりん",b:2,u:"大さじ"}],steps:["玉ねぎを薄切りに。","豚肉と炒める。","生姜だれを絡める。"]}),
+d({cat:"main",c:"和",name:"豚バラ大根",note:"味しみしみ",seasons:["winter"],protein:"pork",ing:[{i:"豚バラ肉",b:300,u:"g"},{i:"大根",b:0.4,u:"本"},{i:"醤油",b:3,u:"大さじ"},{i:"みりん",b:2,u:"大さじ"}],steps:["大根と豚バラを炒める。","だしと調味料で煮込む。","味を含ませる。"]}),
+d({cat:"main",c:"和",name:"豚肉と白菜のミルフィーユ蒸し",note:"白菜の甘み",seasons:["winter"],protein:"pork",ing:[{i:"豚肉",b:300,u:"g"},{i:"白菜",b:0.25,u:"個"},{i:"酒",b:2,u:"大さじ"},{i:"ポン酢",b:null,u:"適量"}],steps:["白菜と豚肉を重ねて切る。","酒をふり蒸し煮。","ポン酢でいただく。"]}),
+d({cat:"main",c:"和",name:"豚しゃぶサラダ",note:"さっぱり夏向き",seasons:["summer"],protein:"pork",ing:[{i:"豚肉",b:300,u:"g"},{i:"レタス",b:0.5,u:"個"},{i:"きゅうり",b:1,u:"本"},{i:"ごまだれ",b:null,u:"適量"}],steps:["豚肉を茹でて冷ます。","野菜を切る。","ごまだれをかける。"]}),
+d({cat:"main",c:"和",name:"なすと豚肉のみそ炒め",note:"なすがとろり",seasons:["summer"],protein:"pork",ing:[{i:"なす",b:3,u:"本"},{i:"豚肉",b:300,u:"g"},{i:"味噌",b:1.5,u:"大さじ"},{i:"砂糖",b:1,u:"大さじ"}],steps:["なすを乱切りで炒める。","豚肉を加える。","みそだれを絡める。"]}),
+d({cat:"main",c:"和",name:"とんかつ",note:"サクサク衣",seasons:["all"],protein:"pork",ing:[{i:"豚肉",b:4,u:"枚"},{i:"卵",b:1,u:"個"},{i:"パン粉",b:1,u:"カップ"},{i:"小麦粉",b:null,u:"適量"}],steps:["豚肉に衣をつける。","170℃で揚げる。","切って盛る。"]}),
+d({cat:"main",c:"和",name:"豚丼",note:"甘辛で食べごたえ",seasons:["all"],protein:"pork",oneplate:true,ing:[{i:"豚肉",b:400,u:"g"},{i:"玉ねぎ",b:1,u:"個"},{i:"醤油",b:3,u:"大さじ"},{i:"みりん",b:3,u:"大さじ"},{i:"ごはん",b:4,u:"杯"}],steps:["玉ねぎと豚肉を炒める。","甘辛く煮る。","ごはんにのせる。"]}),
+d({cat:"main",c:"和",name:"肉じゃが",note:"ほっとする煮物",seasons:["all"],protein:"pork",ing:[{i:"豚肉",b:250,u:"g"},{i:"じゃがいも",b:4,u:"個"},{i:"玉ねぎ",b:1,u:"個"},{i:"人参",b:1,u:"本"},{i:"醤油",b:3,u:"大さじ"}],steps:["肉と野菜を炒める。","だしと調味料で煮る。","汁気を含ませる。"]}),
+d({cat:"main",c:"和",name:"牛肉と玉ねぎの甘辛炒め",note:"スタミナおかず",seasons:["all"],protein:"beef",ing:[{i:"牛肉",b:350,u:"g"},{i:"玉ねぎ",b:1,u:"個"},{i:"醤油",b:2,u:"大さじ"},{i:"砂糖",b:1,u:"大さじ"}],steps:["玉ねぎをくし切りに。","牛肉と炒める。","甘辛く味付け。"]}),
+d({cat:"main",c:"和",name:"牛肉とごぼうのしぐれ煮",note:"作りおきにも",seasons:["autumn"],protein:"beef",ing:[{i:"牛肉",b:300,u:"g"},{i:"ごぼう",b:1,u:"本"},{i:"生姜",b:1,u:"片"},{i:"醤油",b:3,u:"大さじ"}],steps:["ごぼうをささがきに。","牛肉と炒める。","醤油と砂糖で煮詰める。"]}),
+d({cat:"main",c:"和",name:"牛丼",note:"定番のスタミナ丼",seasons:["all"],protein:"beef",oneplate:true,ing:[{i:"牛肉",b:400,u:"g"},{i:"玉ねぎ",b:1,u:"個"},{i:"醤油",b:3,u:"大さじ"},{i:"みりん",b:2,u:"大さじ"},{i:"ごはん",b:4,u:"杯"}],steps:["玉ねぎを煮る。","牛肉を加えて煮る。","ごはんにのせる。"]}),
+d({cat:"main",c:"和",name:"和風おろしハンバーグ",note:"さっぱり大根おろし",seasons:["all"],protein:"mince",ing:[{i:"合挽肉",b:400,u:"g"},{i:"玉ねぎ",b:1,u:"個"},{i:"大根",b:0.2,u:"本"},{i:"卵",b:1,u:"個"},{i:"ポン酢",b:null,u:"適量"}],steps:["肉だねを成形して焼く。","大根おろしをのせる。","ポン酢をかける。"]}),
+d({cat:"main",c:"和",name:"そぼろ丼",note:"二色でいろどり",seasons:["all"],protein:"mince",oneplate:true,ing:[{i:"鶏ひき肉",b:300,u:"g"},{i:"卵",b:3,u:"個"},{i:"醤油",b:2,u:"大さじ"},{i:"砂糖",b:2,u:"大さじ"},{i:"ごはん",b:4,u:"杯"}],steps:["そぼろを甘辛く炒る。","炒り卵を作る。","ごはんにのせる。"]}),
+d({cat:"main",c:"和",name:"ピーマンの肉詰め",note:"ピーマン消費に",seasons:["summer"],protein:"mince",ing:[{i:"ピーマン",b:4,u:"個"},{i:"合挽肉",b:300,u:"g"},{i:"玉ねぎ",b:0.5,u:"個"},{i:"ケチャップ",b:null,u:"適量"}],steps:["ピーマンに肉だねを詰める。","焼いて蒸す。","ソースをかける。"]}),
+d({cat:"main",c:"和",name:"鮭の塩焼き",note:"焼くだけ簡単",seasons:["autumn"],protein:"fish",ing:[{i:"鮭",b:4,u:"切れ"},{i:"塩",b:null,u:"適量"}],steps:["鮭に塩をふる。","グリルで焼く。"]}),
+d({cat:"main",c:"和",name:"鮭のちゃんちゃん焼き",note:"みそ味で野菜も",seasons:["autumn"],protein:"fish",ing:[{i:"鮭",b:4,u:"切れ"},{i:"キャベツ",b:0.25,u:"個"},{i:"玉ねぎ",b:1,u:"個"},{i:"味噌",b:3,u:"大さじ"}],steps:["鮭と野菜を鉄板に。","みそだれをかけ蒸し焼き。","混ぜて食べる。"]}),
+d({cat:"main",c:"和",name:"ぶりの照り焼き",note:"冬の旬を味わう",seasons:["winter"],protein:"fish",ing:[{i:"ぶり",b:4,u:"切れ"},{i:"醤油",b:2,u:"大さじ"},{i:"みりん",b:2,u:"大さじ"},{i:"砂糖",b:1,u:"大さじ"}],steps:["ぶりを焼く。","調味料を加える。","つやよく煮からめる。"]}),
+d({cat:"main",c:"和",name:"ぶり大根",note:"こっくり煮物",seasons:["winter"],protein:"fish",ing:[{i:"ぶり",b:4,u:"切れ"},{i:"大根",b:0.4,u:"本"},{i:"醤油",b:3,u:"大さじ"},{i:"生姜",b:1,u:"片"}],steps:["ぶりを霜降りに。","大根と煮る。","味を含ませる。"]}),
+d({cat:"main",c:"和",name:"さばの味噌煮",note:"ほっとする和食",seasons:["all"],protein:"fish",ing:[{i:"さば",b:4,u:"切れ"},{i:"味噌",b:2,u:"大さじ"},{i:"砂糖",b:2,u:"大さじ"},{i:"生姜",b:1,u:"片"}],steps:["さばを霜降りに。","生姜と煮る。","味噌を溶き入れる。"]}),
+d({cat:"main",c:"和",name:"さばの塩焼き",note:"脂のり良く",seasons:["autumn"],protein:"fish",ing:[{i:"さば",b:4,u:"切れ"},{i:"塩",b:null,u:"適量"},{i:"大根",b:0.1,u:"本"}],steps:["塩をふって焼く。","大根おろしを添える。"]}),
+d({cat:"main",c:"和",name:"あじの南蛮漬け",note:"さっぱり常備菜",seasons:["summer"],protein:"fish",ing:[{i:"あじ",b:4,u:"尾"},{i:"玉ねぎ",b:1,u:"個"},{i:"人参",b:0.5,u:"本"},{i:"酢",b:4,u:"大さじ"},{i:"砂糖",b:2,u:"大さじ"}],steps:["あじを揚げる。","野菜と甘酢に漬ける。","冷やして味をなじませる。"]}),
+d({cat:"main",c:"和",name:"さんまの塩焼き",note:"秋の味覚",seasons:["autumn"],protein:"fish",ing:[{i:"さんま",b:4,u:"尾"},{i:"塩",b:null,u:"適量"},{i:"大根",b:0.1,u:"本"}],steps:["塩をふって焼く。","大根おろしとすだちで。"]}),
+d({cat:"main",c:"和",name:"鯛の煮付け",note:"上品な甘辛",seasons:["spring"],protein:"fish",ing:[{i:"鯛",b:4,u:"切れ"},{i:"醤油",b:3,u:"大さじ"},{i:"みりん",b:2,u:"大さじ"},{i:"生姜",b:1,u:"片"}],steps:["煮汁を煮立てる。","鯛を入れ落とし蓋で煮る。","煮汁をかける。"]}),
+d({cat:"main",c:"和",name:"豆腐ステーキ きのこあん",note:"ヘルシー",seasons:["all"],protein:"tofu",ing:[{i:"豆腐",b:1,u:"丁"},{i:"しめじ",b:1,u:"パック"},{i:"片栗粉",b:null,u:"適量"},{i:"めんつゆ",b:2,u:"大さじ"}],steps:["豆腐を焼く。","きのこあんを作る。","かける。"]}),
+d({cat:"main",c:"和",name:"厚揚げと野菜の煮物",note:"やさしい味",seasons:["all"],protein:"tofu",ing:[{i:"厚揚げ",b:2,u:"枚"},{i:"白菜",b:0.2,u:"個"},{i:"人参",b:0.5,u:"本"},{i:"めんつゆ",b:3,u:"大さじ"}],steps:["厚揚げと野菜を切る。","だしで煮る。","味を含ませる。"]}),
+d({cat:"main",c:"和",name:"高野豆腐の含め煮",note:"じんわり染みる",seasons:["all"],protein:"tofu",ing:[{i:"高野豆腐",b:4,u:"枚"},{i:"人参",b:0.5,u:"本"},{i:"だし",b:400,u:"ml"},{i:"醤油",b:2,u:"大さじ"}],steps:["高野豆腐を戻す。","だしで含め煮にする。","冷まして味を入れる。"]}),
+d({cat:"main",c:"和",name:"麻婆茄子",note:"なすにとろみ",seasons:["summer"],protein:"mince",ing:[{i:"なす",b:3,u:"本"},{i:"合挽肉",b:200,u:"g"},{i:"味噌",b:1,u:"大さじ"},{i:"豆板醤",b:null,u:"適量"}],steps:["なすを揚げ焼きに。","ひき肉を炒める。","調味して絡める。"]}),
+
+/* ============== 中華 主菜 ============== */
+d({cat:"main",c:"中",name:"麻婆豆腐",note:"ピリ辛で食欲増進",seasons:["all"],protein:"mince",ing:[{i:"豆腐",b:1,u:"丁"},{i:"合挽肉",b:200,u:"g"},{i:"長ねぎ",b:0.5,u:"本"},{i:"豆板醤",b:null,u:"適量"},{i:"鶏がらスープの素",b:1,u:"小さじ"}],steps:["ひき肉と豆板醤を炒める。","豆腐を加え煮る。","とろみをつけねぎを散らす。"]}),
+d({cat:"main",c:"中",name:"回鍋肉",note:"甘みそが決め手",seasons:["all"],protein:"pork",ing:[{i:"豚バラ肉",b:300,u:"g"},{i:"キャベツ",b:0.25,u:"個"},{i:"ピーマン",b:2,u:"個"},{i:"甜麺醤",b:1.5,u:"大さじ"}],steps:["豚肉を炒める。","キャベツとピーマンを加える。","甜麺醤で味付け。"]}),
+d({cat:"main",c:"中",name:"青椒肉絲",note:"細切りで炒めて",seasons:["all"],protein:"beef",ing:[{i:"牛肉",b:250,u:"g"},{i:"ピーマン",b:4,u:"個"},{i:"たけのこ",b:0.5,u:"本"},{i:"オイスターソース",b:1,u:"大さじ"}],steps:["材料を細切りに。","牛肉を炒める。","野菜とオイスターで炒める。"]}),
+d({cat:"main",c:"中",name:"酢豚",note:"黒酢あんで",seasons:["all"],protein:"pork",ing:[{i:"豚肉",b:350,u:"g"},{i:"玉ねぎ",b:1,u:"個"},{i:"ピーマン",b:2,u:"個"},{i:"酢",b:3,u:"大さじ"},{i:"ケチャップ",b:2,u:"大さじ"}],steps:["豚肉を揚げる。","野菜を炒める。","甘酢あんを絡める。"]}),
+d({cat:"main",c:"中",name:"豚肉ともやしの中華炒め",note:"シャキッと手早く",seasons:["all"],protein:"pork",ing:[{i:"豚肉",b:300,u:"g"},{i:"もやし",b:1,u:"袋"},{i:"ニラ",b:0.5,u:"束"},{i:"鶏がらスープの素",b:1,u:"小さじ"}],steps:["豚肉を炒める。","もやしとニラを加える。","鶏がらで味付け。"]}),
+d({cat:"main",c:"中",name:"鶏むね肉とブロッコリーの中華炒め",note:"彩りよく",seasons:["all"],protein:"chicken",ing:[{i:"鶏むね肉",b:350,u:"g"},{i:"ブロッコリー",b:1,u:"株"},{i:"オイスターソース",b:1,u:"大さじ"},{i:"片栗粉",b:null,u:"適量"}],steps:["鶏肉に片栗粉をまぶす。","ブロッコリーと炒める。","オイスターで味付け。"]}),
+d({cat:"main",c:"中",name:"油淋鶏",note:"ねぎだれたっぷり",seasons:["all"],protein:"chicken",ing:[{i:"鶏もも肉",b:500,u:"g"},{i:"長ねぎ",b:0.5,u:"本"},{i:"醤油",b:2,u:"大さじ"},{i:"酢",b:2,u:"大さじ"}],steps:["鶏肉を揚げる。","ねぎだれを作る。","かける。"]}),
+d({cat:"main",c:"中",name:"よだれ鶏",note:"ピリ辛でさっぱり",seasons:["summer"],protein:"chicken",ing:[{i:"鶏むね肉",b:400,u:"g"},{i:"長ねぎ",b:0.3,u:"本"},{i:"ラー油",b:null,u:"適量"},{i:"醤油",b:2,u:"大さじ"}],steps:["鶏肉を茹でて薄切りに。","ピリ辛だれを作る。","かける。"]}),
+d({cat:"main",c:"中",name:"鶏肉とカシューナッツ炒め",note:"食感が楽しい",seasons:["all"],protein:"chicken",ing:[{i:"鶏むね肉",b:350,u:"g"},{i:"カシューナッツ",b:60,u:"g"},{i:"ピーマン",b:2,u:"個"},{i:"オイスターソース",b:1,u:"大さじ"}],steps:["鶏肉を炒める。","野菜とナッツを加える。","味付けする。"]}),
+d({cat:"main",c:"中",name:"エビチリ",note:"ぷりぷり海老",seasons:["all"],protein:"fish",ing:[{i:"えび",b:16,u:"尾"},{i:"長ねぎ",b:0.5,u:"本"},{i:"ケチャップ",b:3,u:"大さじ"},{i:"豆板醤",b:null,u:"適量"}],steps:["えびに下味と片栗粉。","炒める。","チリソースを絡める。"]}),
+d({cat:"main",c:"中",name:"エビマヨ",note:"まろやか人気",seasons:["all"],protein:"fish",ing:[{i:"えび",b:16,u:"尾"},{i:"マヨネーズ",b:3,u:"大さじ"},{i:"ケチャップ",b:1,u:"大さじ"},{i:"片栗粉",b:null,u:"適量"}],steps:["えびを揚げる。","マヨソースを作る。","絡める。"]}),
+d({cat:"main",c:"中",name:"八宝菜",note:"具だくさん",seasons:["all"],protein:"pork",ing:[{i:"豚肉",b:200,u:"g"},{i:"白菜",b:0.2,u:"個"},{i:"人参",b:0.5,u:"本"},{i:"えび",b:8,u:"尾"},{i:"鶏がらスープの素",b:1,u:"大さじ"}],steps:["具材を炒める。","スープで煮る。","とろみをつける。"]}),
+d({cat:"main",c:"中",name:"餃子",note:"手作りジューシー",seasons:["all"],protein:"mince",ing:[{i:"豚ひき肉",b:300,u:"g"},{i:"キャベツ",b:0.25,u:"個"},{i:"ニラ",b:0.5,u:"束"},{i:"餃子の皮",b:30,u:"枚"}],steps:["あんを作り皮で包む。","焼く。","蒸し焼きにする。"]}),
+d({cat:"main",c:"中",name:"焼売",note:"ふっくら蒸し",seasons:["all"],protein:"mince",ing:[{i:"豚ひき肉",b:300,u:"g"},{i:"玉ねぎ",b:1,u:"個"},{i:"焼売の皮",b:24,u:"枚"},{i:"片栗粉",b:1,u:"大さじ"}],steps:["あんを作り皮で包む。","蒸し器で蒸す。"]}),
+d({cat:"main",c:"中",name:"ニラ玉",note:"ふんわり手早く",seasons:["all"],protein:"egg",ing:[{i:"卵",b:5,u:"個"},{i:"ニラ",b:1,u:"束"},{i:"鶏がらスープの素",b:1,u:"小さじ"},{i:"ごま油",b:1,u:"大さじ"}],steps:["卵を半熟に炒める。","ニラを炒める。","卵を戻し合わせる。"]}),
+d({cat:"main",c:"中",name:"中華丼",note:"あんかけで満足",seasons:["all"],protein:"pork",oneplate:true,ing:[{i:"豚肉",b:200,u:"g"},{i:"白菜",b:0.2,u:"個"},{i:"人参",b:0.5,u:"本"},{i:"鶏がらスープの素",b:1,u:"大さじ"},{i:"ごはん",b:4,u:"杯"}],steps:["具材を炒め煮る。","とろみをつける。","ごはんにかける。"]}),
+d({cat:"main",c:"中",name:"天津飯",note:"ふわとろ卵",seasons:["all"],protein:"egg",oneplate:true,ing:[{i:"卵",b:6,u:"個"},{i:"かに風味かまぼこ",b:6,u:"本"},{i:"ごはん",b:4,u:"杯"},{i:"鶏がらスープの素",b:1,u:"大さじ"}],steps:["卵を焼きごはんにのせる。","甘酢あんを作る。","かける。"]}),
+d({cat:"main",c:"中",name:"チャーハン",note:"パラっと香ばしい",seasons:["all"],protein:"egg",oneplate:true,ing:[{i:"ごはん",b:4,u:"杯"},{i:"卵",b:3,u:"個"},{i:"長ねぎ",b:1,u:"本"},{i:"ソーセージ",b:4,u:"本"},{i:"鶏がらスープの素",b:1,u:"小さじ"}],steps:["卵とごはんを炒める。","具を加える。","味付けする。"]}),
+d({cat:"main",c:"中",name:"豚キムチ",note:"ご飯がすすむ",seasons:["all"],protein:"pork",ing:[{i:"豚バラ肉",b:300,u:"g"},{i:"キムチ",b:200,u:"g"},{i:"ニラ",b:0.5,u:"束"},{i:"ごま油",b:1,u:"大さじ"}],steps:["豚肉を炒める。","キムチを加える。","ニラを加えて炒める。"]}),
+d({cat:"main",c:"中",name:"棒棒鶏",note:"ごまだれ冷菜",seasons:["summer"],protein:"chicken",ing:[{i:"鶏むね肉",b:400,u:"g"},{i:"きゅうり",b:2,u:"本"},{i:"白ごま",b:3,u:"大さじ"},{i:"醤油",b:2,u:"大さじ"}],steps:["鶏肉を茹でてほぐす。","ごまだれを作る。","きゅうりと盛る。"]}),
+d({cat:"main",c:"中",name:"春巻き",note:"パリパリ食感",seasons:["all"],protein:"pork",ing:[{i:"豚肉",b:200,u:"g"},{i:"たけのこ",b:0.5,u:"本"},{i:"春巻きの皮",b:10,u:"枚"},{i:"オイスターソース",b:1,u:"大さじ"}],steps:["具を炒めて冷ます。","皮で包む。","揚げる。"]}),
+
+/* ============== 洋食 主菜 ============== */
+d({cat:"main",c:"洋",name:"煮込みハンバーグ",note:"デミ風ソース",seasons:["all"],protein:"mince",ing:[{i:"合挽肉",b:400,u:"g"},{i:"玉ねぎ",b:1,u:"個"},{i:"卵",b:1,u:"個"},{i:"デミグラスソース",b:1,u:"缶"},{i:"パン粉",b:0.5,u:"カップ"}],steps:["肉だねを成形して焼く。","ソースで煮込む。","盛り付ける。"]}),
+d({cat:"main",c:"洋",name:"ロールキャベツ",note:"やさしいトマト味",seasons:["winter","spring"],protein:"mince",ing:[{i:"合挽肉",b:300,u:"g"},{i:"キャベツ",b:0.5,u:"個"},{i:"玉ねぎ",b:1,u:"個"},{i:"トマト缶",b:1,u:"缶"}],steps:["肉だねをキャベツで巻く。","トマトスープで煮込む。","味を調える。"]}),
+d({cat:"main",c:"洋",name:"ミートソースパスタ",note:"濃厚で満足",seasons:["all"],protein:"mince",oneplate:true,ing:[{i:"合挽肉",b:300,u:"g"},{i:"玉ねぎ",b:1,u:"個"},{i:"トマト缶",b:1,u:"缶"},{i:"パスタ",b:400,u:"g"}],steps:["ひき肉と玉ねぎを炒める。","トマトで煮込む。","茹でた麺と和える。"]}),
+d({cat:"main",c:"洋",name:"カルボナーラ",note:"クリーミー卵ソース",seasons:["all"],protein:"egg",oneplate:true,ing:[{i:"ベーコン",b:4,u:"枚"},{i:"卵",b:3,u:"個"},{i:"粉チーズ",b:4,u:"大さじ"},{i:"パスタ",b:400,u:"g"}],steps:["ベーコンを炒める。","卵とチーズを混ぜる。","茹で麺と手早く和える。"]}),
+d({cat:"main",c:"洋",name:"ナポリタン",note:"懐かしの喫茶店味",seasons:["all"],protein:"pork",oneplate:true,ing:[{i:"ソーセージ",b:4,u:"本"},{i:"玉ねぎ",b:1,u:"個"},{i:"ピーマン",b:2,u:"個"},{i:"ケチャップ",b:5,u:"大さじ"},{i:"パスタ",b:400,u:"g"}],steps:["具を炒める。","ケチャップを炒める。","麺を絡める。"]}),
+d({cat:"main",c:"洋",name:"ペペロンチーノ",note:"にんにく香る",seasons:["all"],protein:"none",oneplate:true,ing:[{i:"パスタ",b:400,u:"g"},{i:"にんにく",b:2,u:"片"},{i:"鷹の爪",b:1,u:"本"},{i:"オリーブオイル",b:3,u:"大さじ"}],steps:["にんにくと唐辛子をオイルで熱する。","茹で汁で乳化させる。","麺を和える。"]}),
+d({cat:"main",c:"洋",name:"鶏むね肉のソテー",note:"バルサミコ風味",seasons:["all"],protein:"chicken",ing:[{i:"鶏むね肉",b:400,u:"g"},{i:"にんにく",b:1,u:"片"},{i:"オリーブオイル",b:1,u:"大さじ"},{i:"バルサミコ酢",b:2,u:"大さじ"}],steps:["鶏肉をソテーする。","ソースを煮詰める。","かける。"]}),
+d({cat:"main",c:"洋",name:"チキンソテー きのこソース",note:"秋のごちそう",seasons:["autumn"],protein:"chicken",ing:[{i:"鶏もも肉",b:500,u:"g"},{i:"しめじ",b:1,u:"パック"},{i:"生クリーム",b:100,u:"ml"},{i:"バター",b:15,u:"g"}],steps:["鶏肉を焼く。","きのこをソテーしクリームで煮る。","ソースをかける。"]}),
+d({cat:"main",c:"洋",name:"鶏もも肉のトマト煮",note:"さっぱり煮込み",seasons:["all"],protein:"chicken",ing:[{i:"鶏もも肉",b:500,u:"g"},{i:"玉ねぎ",b:1,u:"個"},{i:"トマト缶",b:1,u:"缶"},{i:"にんにく",b:1,u:"片"}],steps:["鶏肉を焼く。","玉ねぎとトマトで煮込む。","味を調える。"]}),
+d({cat:"main",c:"洋",name:"鶏肉のクリーム煮",note:"冬に温まる",seasons:["winter"],protein:"chicken",ing:[{i:"鶏もも肉",b:400,u:"g"},{i:"玉ねぎ",b:1,u:"個"},{i:"しめじ",b:1,u:"パック"},{i:"牛乳",b:300,u:"ml"}],steps:["鶏肉と野菜を炒める。","牛乳で煮る。","とろみをつける。"]}),
+d({cat:"main",c:"洋",name:"タンドリーチキン",note:"スパイシー",seasons:["all"],protein:"chicken",ing:[{i:"鶏もも肉",b:500,u:"g"},{i:"ヨーグルト",b:100,u:"g"},{i:"カレー粉",b:1,u:"大さじ"},{i:"にんにく",b:1,u:"片"}],steps:["ヨーグルトとスパイスに漬ける。","オーブンで焼く。"]}),
+d({cat:"main",c:"洋",name:"ビーフシチュー",note:"とろける牛肉",seasons:["winter"],protein:"beef",ing:[{i:"牛肉",b:400,u:"g"},{i:"じゃがいも",b:3,u:"個"},{i:"人参",b:1,u:"本"},{i:"玉ねぎ",b:1,u:"個"},{i:"デミグラスソース",b:1,u:"缶"}],steps:["牛肉を焼く。","野菜と煮込む。","ソースで仕上げる。"]}),
+d({cat:"main",c:"洋",name:"ハヤシライス",note:"まろやかな酸味",seasons:["all"],protein:"beef",oneplate:true,ing:[{i:"牛肉",b:300,u:"g"},{i:"玉ねぎ",b:2,u:"個"},{i:"マッシュルーム",b:1,u:"パック"},{i:"ハヤシルー",b:0.5,u:"箱"},{i:"ごはん",b:4,u:"杯"}],steps:["牛肉と玉ねぎを炒める。","煮込みルーを溶かす。","ごはんにかける。"]}),
+d({cat:"main",c:"洋",name:"ビーフカレー",note:"野菜たっぷり",seasons:["all"],protein:"beef",oneplate:true,ing:[{i:"牛肉",b:300,u:"g"},{i:"玉ねぎ",b:2,u:"個"},{i:"人参",b:1,u:"本"},{i:"じゃがいも",b:3,u:"個"},{i:"カレールー",b:0.5,u:"箱"},{i:"ごはん",b:4,u:"杯"}],steps:["肉と野菜を炒める。","煮込む。","ルーを溶かす。"]}),
+d({cat:"main",c:"洋",name:"ポークソテー",note:"ガーリックバター",seasons:["all"],protein:"pork",ing:[{i:"豚肉",b:4,u:"枚"},{i:"にんにく",b:1,u:"片"},{i:"バター",b:15,u:"g"},{i:"醤油",b:1,u:"大さじ"}],steps:["豚肉を焼く。","ソースを作る。","かける。"]}),
+d({cat:"main",c:"洋",name:"鮭のムニエル",note:"バター香る",seasons:["autumn"],protein:"fish",ing:[{i:"鮭",b:4,u:"切れ"},{i:"小麦粉",b:null,u:"適量"},{i:"バター",b:20,u:"g"},{i:"レモン汁",b:null,u:"適量"}],steps:["小麦粉をまぶす。","バターで焼く。","レモンで仕上げる。"]}),
+d({cat:"main",c:"洋",name:"白身魚のフライ",note:"サクサク",seasons:["all"],protein:"fish",ing:[{i:"白身魚",b:4,u:"切れ"},{i:"卵",b:1,u:"個"},{i:"パン粉",b:1,u:"カップ"},{i:"小麦粉",b:null,u:"適量"}],steps:["衣をつける。","揚げる。","タルタルを添える。"]}),
+d({cat:"main",c:"洋",name:"エビフライ",note:"ごちそう感",seasons:["all"],protein:"fish",ing:[{i:"えび",b:12,u:"尾"},{i:"卵",b:1,u:"個"},{i:"パン粉",b:1,u:"カップ"},{i:"小麦粉",b:null,u:"適量"}],steps:["えびに衣をつける。","揚げる。","盛り付ける。"]}),
+d({cat:"main",c:"洋",name:"ミートローフ",note:"オーブン料理",seasons:["all"],protein:"mince",ing:[{i:"合挽肉",b:400,u:"g"},{i:"玉ねぎ",b:1,u:"個"},{i:"卵",b:2,u:"個"},{i:"ケチャップ",b:3,u:"大さじ"}],steps:["肉だねを型に詰める。","オーブンで焼く。","切り分ける。"]}),
+d({cat:"main",c:"洋",name:"オムライス",note:"卵でふんわり",seasons:["all"],protein:"egg",oneplate:true,ing:[{i:"ごはん",b:4,u:"杯"},{i:"卵",b:6,u:"個"},{i:"玉ねぎ",b:1,u:"個"},{i:"ソーセージ",b:4,u:"本"},{i:"ケチャップ",b:null,u:"適量"}],steps:["チキンライスを作る。","卵で包む。","ケチャップをかける。"]}),
+d({cat:"main",c:"洋",name:"マカロニグラタン",note:"アツアツとろり",seasons:["winter"],protein:"chicken",ing:[{i:"鶏もも肉",b:250,u:"g"},{i:"マカロニ",b:200,u:"g"},{i:"牛乳",b:400,u:"ml"},{i:"チーズ",b:4,u:"枚"}],steps:["ホワイトソースを作る。","具とマカロニを和える。","チーズをのせて焼く。"]}),
+d({cat:"main",c:"洋",name:"ドリア",note:"ごはんでボリューム",seasons:["winter"],protein:"chicken",oneplate:true,ing:[{i:"ごはん",b:4,u:"杯"},{i:"鶏もも肉",b:200,u:"g"},{i:"牛乳",b:400,u:"ml"},{i:"チーズ",b:4,u:"枚"}],steps:["バターライスを作る。","ホワイトソースをかける。","チーズで焼く。"]}),
+d({cat:"main",c:"洋",name:"ピザトースト",note:"手軽な一品",seasons:["all"],protein:"none",oneplate:true,ing:[{i:"食パン",b:4,u:"枚"},{i:"ピーマン",b:1,u:"個"},{i:"ソーセージ",b:2,u:"本"},{i:"チーズ",b:4,u:"枚"},{i:"ケチャップ",b:null,u:"適量"}],steps:["パンにケチャップを塗る。","具とチーズをのせる。","トーストする。"]}),
+
+/* ============== 副菜（和） ============== */
+d({cat:"side",c:"和",name:"ほうれん草のおひたし",note:"だしがしみる",seasons:["all"],ing:[{i:"ほうれん草",b:1,u:"束"},{i:"めんつゆ",b:2,u:"大さじ"},{i:"かつお節",b:null,u:"適量"}],steps:["茹でて絞る。","切る。","つゆとかつお節をかける。"]}),
+d({cat:"side",c:"和",name:"小松菜のごま和え",note:"香ばしい",seasons:["all"],ing:[{i:"小松菜",b:1,u:"束"},{i:"白ごま",b:2,u:"大さじ"},{i:"砂糖",b:1,u:"小さじ"},{i:"醤油",b:1,u:"大さじ"}],steps:["茹でて切る。","ごまだれと和える。"]}),
+d({cat:"side",c:"和",name:"きんぴらごぼう",note:"作りおき定番",seasons:["autumn","winter"],ing:[{i:"ごぼう",b:1,u:"本"},{i:"人参",b:0.5,u:"本"},{i:"醤油",b:1.5,u:"大さじ"},{i:"砂糖",b:1,u:"大さじ"}],steps:["細切りにする。","炒める。","味付けする。"]}),
+d({cat:"side",c:"和",name:"ひじきの煮物",note:"鉄分たっぷり",seasons:["all"],ing:[{i:"乾燥ひじき",b:30,u:"g"},{i:"人参",b:0.5,u:"本"},{i:"油揚げ",b:1,u:"枚"},{i:"醤油",b:2,u:"大さじ"}],steps:["ひじきを戻す。","炒める。","だしで煮含める。"]}),
+d({cat:"side",c:"和",name:"切り干し大根の煮物",note:"やさしい甘さ",seasons:["all"],ing:[{i:"切り干し大根",b:40,u:"g"},{i:"人参",b:0.5,u:"本"},{i:"油揚げ",b:1,u:"枚"},{i:"醤油",b:2,u:"大さじ"}],steps:["戻して切る。","炒めて煮る。"]}),
+d({cat:"side",c:"和",name:"なすの煮浸し",note:"冷やしても",seasons:["summer"],ing:[{i:"なす",b:3,u:"本"},{i:"めんつゆ",b:3,u:"大さじ"},{i:"生姜",b:1,u:"片"}],steps:["なすを焼く。","つゆで煮る。","生姜を添える。"]}),
+d({cat:"side",c:"和",name:"きゅうりとわかめの酢の物",note:"さっぱり",seasons:["summer"],ing:[{i:"きゅうり",b:2,u:"本"},{i:"乾燥わかめ",b:5,u:"g"},{i:"酢",b:2,u:"大さじ"},{i:"砂糖",b:1,u:"大さじ"}],steps:["きゅうりを塩もみ。","わかめを戻す。","甘酢で和える。"]}),
+d({cat:"side",c:"和",name:"かぼちゃの煮物",note:"ほくほく甘い",seasons:["autumn"],ing:[{i:"かぼちゃ",b:0.25,u:"個"},{i:"醤油",b:1.5,u:"大さじ"},{i:"砂糖",b:2,u:"大さじ"}],steps:["一口大に切る。","だしで煮る。","含め煮にする。"]}),
+d({cat:"side",c:"和",name:"れんこんのきんぴら",note:"シャキシャキ",seasons:["autumn","winter"],ing:[{i:"れんこん",b:1,u:"節"},{i:"醤油",b:1.5,u:"大さじ"},{i:"砂糖",b:1,u:"大さじ"},{i:"ごま油",b:1,u:"大さじ"}],steps:["薄切りで水にさらす。","炒める。","味付けする。"]}),
+d({cat:"side",c:"和",name:"大根サラダ",note:"みずみずしい",seasons:["winter"],ing:[{i:"大根",b:0.3,u:"本"},{i:"刻みのり",b:null,u:"適量"},{i:"ポン酢",b:null,u:"適量"}],steps:["千切りにする。","水にさらす。","のりとポン酢をかける。"]}),
+d({cat:"side",c:"和",name:"白菜の浅漬け",note:"箸休めに",seasons:["winter"],ing:[{i:"白菜",b:0.25,u:"個"},{i:"塩",b:1,u:"小さじ"},{i:"昆布",b:null,u:"適量"}],steps:["ざく切りにする。","塩と昆布をまぶす。","重しをして置く。"]}),
+d({cat:"side",c:"和",name:"ブロッコリーのおかか和え",note:"手早く一品",seasons:["all"],ing:[{i:"ブロッコリー",b:1,u:"株"},{i:"かつお節",b:null,u:"適量"},{i:"醤油",b:1,u:"大さじ"}],steps:["茹でる。","かつお節と醤油で和える。"]}),
+d({cat:"side",c:"和",name:"ほうれん草の白和え",note:"豆腐でまろやか",seasons:["all"],ing:[{i:"ほうれん草",b:1,u:"束"},{i:"豆腐",b:0.5,u:"丁"},{i:"白ごま",b:2,u:"大さじ"},{i:"砂糖",b:1,u:"大さじ"}],steps:["豆腐を水切りしすりつぶす。","茹で野菜と和える。"]}),
+d({cat:"side",c:"和",name:"だし巻き卵",note:"ふんわり甘い",seasons:["all"],ing:[{i:"卵",b:4,u:"個"},{i:"だし",b:60,u:"ml"},{i:"砂糖",b:1,u:"大さじ"}],steps:["卵を溶きだしを混ぜる。","巻きながら焼く。","切る。"]}),
+d({cat:"side",c:"和",name:"冷奴",note:"火を使わず手軽",seasons:["summer"],ing:[{i:"豆腐",b:1,u:"丁"},{i:"長ねぎ",b:0.3,u:"本"},{i:"かつお節",b:null,u:"適量"},{i:"醤油",b:null,u:"適量"}],steps:["豆腐を盛る。","薬味をのせる。","醤油をかける。"]}),
+d({cat:"side",c:"和",name:"春菊のごま和え",note:"香り高い",seasons:["winter"],ing:[{i:"春菊",b:1,u:"束"},{i:"白ごま",b:2,u:"大さじ"},{i:"醤油",b:1,u:"大さじ"}],steps:["さっと茹でる。","ごまだれで和える。"]}),
+d({cat:"side",c:"和",name:"アスパラのおひたし",note:"春の香り",seasons:["spring"],ing:[{i:"アスパラ",b:6,u:"本"},{i:"めんつゆ",b:2,u:"大さじ"},{i:"かつお節",b:null,u:"適量"}],steps:["茹でて切る。","つゆとかつお節をかける。"]}),
+d({cat:"side",c:"和",name:"大学芋",note:"カリッと甘い",seasons:["autumn"],ing:[{i:"さつまいも",b:1,u:"本"},{i:"砂糖",b:3,u:"大さじ"},{i:"醤油",b:1,u:"小さじ"},{i:"黒ごま",b:null,u:"適量"}],steps:["乱切りで揚げる。","蜜を絡める。","ごまをふる。"]}),
+d({cat:"side",c:"和",name:"オクラのおかか和え",note:"ねばねば元気",seasons:["summer"],ing:[{i:"オクラ",b:1,u:"袋"},{i:"かつお節",b:null,u:"適量"},{i:"醤油",b:1,u:"大さじ"}],steps:["茹でて刻む。","かつお節と醤油で和える。"]}),
+d({cat:"side",c:"和",name:"トマトの和風サラダ",note:"さっぱり",seasons:["summer"],ing:[{i:"トマト",b:2,u:"個"},{i:"玉ねぎ",b:0.3,u:"個"},{i:"ポン酢",b:null,u:"適量"},{i:"かつお節",b:null,u:"適量"}],steps:["トマトを切る。","玉ねぎをのせる。","ポン酢をかける。"]}),
+
+/* ============== 副菜（中） ============== */
+d({cat:"side",c:"中",name:"もやしのナムル",note:"あと一品に",seasons:["all"],ing:[{i:"もやし",b:1,u:"袋"},{i:"ごま油",b:1,u:"大さじ"},{i:"鶏がらスープの素",b:1,u:"小さじ"},{i:"白ごま",b:null,u:"適量"}],steps:["茹でる。","水気を切る。","調味料で和える。"]}),
+d({cat:"side",c:"中",name:"きゅうりの中華和え",note:"ピリ辛で箸休め",seasons:["summer"],ing:[{i:"きゅうり",b:2,u:"本"},{i:"ごま油",b:1,u:"大さじ"},{i:"鶏がらスープの素",b:1,u:"小さじ"},{i:"ラー油",b:null,u:"適量"}],steps:["きゅうりを叩いて切る。","調味料で和える。"]}),
+d({cat:"side",c:"中",name:"トマトと卵の炒め物",note:"彩りよく",seasons:["summer"],ing:[{i:"トマト",b:2,u:"個"},{i:"卵",b:3,u:"個"},{i:"鶏がらスープの素",b:1,u:"小さじ"},{i:"ごま油",b:1,u:"大さじ"}],steps:["卵を炒める。","トマトを加える。","味付けする。"]}),
+d({cat:"side",c:"中",name:"中華風コールスロー",note:"ごま油香る",seasons:["all"],ing:[{i:"キャベツ",b:0.25,u:"個"},{i:"人参",b:0.3,u:"本"},{i:"ごま油",b:1,u:"大さじ"},{i:"酢",b:1,u:"大さじ"}],steps:["千切りにする。","塩もみする。","調味料で和える。"]}),
+d({cat:"side",c:"中",name:"ほうれん草のオイスター炒め",note:"こくうま",seasons:["all"],ing:[{i:"ほうれん草",b:1,u:"束"},{i:"にんにく",b:1,u:"片"},{i:"オイスターソース",b:1,u:"大さじ"}],steps:["にんにくを炒める。","ほうれん草を炒める。","オイスターで味付け。"]}),
+d({cat:"side",c:"中",name:"春雨サラダ",note:"つるんと",seasons:["all"],ing:[{i:"春雨",b:60,u:"g"},{i:"きゅうり",b:1,u:"本"},{i:"ハム",b:3,u:"枚"},{i:"酢",b:2,u:"大さじ"}],steps:["春雨を戻す。","具を切る。","甘酢で和える。"]}),
+d({cat:"side",c:"中",name:"チンゲン菜の炒め物",note:"シャキッと",seasons:["all"],ing:[{i:"チンゲン菜",b:2,u:"株"},{i:"にんにく",b:1,u:"片"},{i:"鶏がらスープの素",b:1,u:"小さじ"}],steps:["にんにくを炒める。","チンゲン菜を炒める。","味付けする。"]}),
+d({cat:"side",c:"中",name:"きのこの中華炒め",note:"うまみ凝縮",seasons:["autumn"],ing:[{i:"しめじ",b:1,u:"パック"},{i:"えのき",b:1,u:"袋"},{i:"オイスターソース",b:1,u:"大さじ"},{i:"ごま油",b:1,u:"大さじ"}],steps:["きのこをほぐす。","炒める。","オイスターで味付け。"]}),
+d({cat:"side",c:"中",name:"大根の中華漬け",note:"ポリポリ",seasons:["winter"],ing:[{i:"大根",b:0.3,u:"本"},{i:"ごま油",b:1,u:"大さじ"},{i:"酢",b:1,u:"大さじ"},{i:"砂糖",b:1,u:"大さじ"}],steps:["大根を切る。","調味液に漬ける。"]}),
+
+/* ============== 副菜（洋） ============== */
+d({cat:"side",c:"洋",name:"ポテトサラダ",note:"みんな好きな味",seasons:["all"],ing:[{i:"じゃがいも",b:3,u:"個"},{i:"きゅうり",b:1,u:"本"},{i:"人参",b:0.3,u:"本"},{i:"マヨネーズ",b:3,u:"大さじ"}],steps:["じゃがいもを潰す。","野菜を加える。","マヨで和える。"]}),
+d({cat:"side",c:"洋",name:"コールスロー",note:"やさしい甘み",seasons:["spring"],ing:[{i:"キャベツ",b:0.25,u:"個"},{i:"人参",b:0.3,u:"本"},{i:"マヨネーズ",b:2,u:"大さじ"},{i:"酢",b:1,u:"小さじ"}],steps:["千切りにする。","塩もみする。","マヨと酢で和える。"]}),
+d({cat:"side",c:"洋",name:"マカロニサラダ",note:"もちもち",seasons:["all"],ing:[{i:"マカロニ",b:150,u:"g"},{i:"きゅうり",b:1,u:"本"},{i:"ハム",b:3,u:"枚"},{i:"マヨネーズ",b:3,u:"大さじ"}],steps:["マカロニを茹でる。","具を混ぜる。","マヨで和える。"]}),
+d({cat:"side",c:"洋",name:"シーザーサラダ",note:"濃厚ドレッシング",seasons:["all"],ing:[{i:"レタス",b:0.5,u:"個"},{i:"ベーコン",b:2,u:"枚"},{i:"粉チーズ",b:2,u:"大さじ"},{i:"マヨネーズ",b:2,u:"大さじ"}],steps:["レタスをちぎる。","ベーコンを炒める。","ドレッシングをかける。"]}),
+d({cat:"side",c:"洋",name:"キャロットラペ",note:"さわやか常備菜",seasons:["all"],ing:[{i:"人参",b:2,u:"本"},{i:"オリーブオイル",b:2,u:"大さじ"},{i:"酢",b:1,u:"大さじ"},{i:"はちみつ",b:1,u:"小さじ"}],steps:["人参を千切りに。","調味料で和える。","なじませる。"]}),
+d({cat:"side",c:"洋",name:"ラタトゥイユ",note:"夏野菜の煮込み",seasons:["summer"],ing:[{i:"なす",b:2,u:"本"},{i:"ズッキーニ",b:1,u:"本"},{i:"パプリカ",b:1,u:"個"},{i:"トマト缶",b:1,u:"缶"}],steps:["野菜を炒める。","トマトで煮込む。","味を調える。"]}),
+d({cat:"side",c:"洋",name:"ジャーマンポテト",note:"ベーコンこく",seasons:["all"],ing:[{i:"じゃがいも",b:3,u:"個"},{i:"ベーコン",b:3,u:"枚"},{i:"玉ねぎ",b:0.5,u:"個"},{i:"にんにく",b:1,u:"片"}],steps:["じゃがいもを茹でる。","ベーコンと炒める。","塩こしょうで味付け。"]}),
+d({cat:"side",c:"洋",name:"きのこのソテー",note:"バター醤油",seasons:["autumn"],ing:[{i:"しめじ",b:1,u:"パック"},{i:"しいたけ",b:1,u:"パック"},{i:"バター",b:15,u:"g"},{i:"醤油",b:1,u:"大さじ"}],steps:["きのこをほぐす。","バターで炒める。","醤油で香りづけ。"]}),
+d({cat:"side",c:"洋",name:"ブロッコリーとゆで卵のサラダ",note:"彩りよく",seasons:["all"],ing:[{i:"ブロッコリー",b:1,u:"株"},{i:"卵",b:2,u:"個"},{i:"マヨネーズ",b:2,u:"大さじ"}],steps:["ブロッコリーを茹でる。","ゆで卵を作る。","マヨで和える。"]}),
+d({cat:"side",c:"洋",name:"トマトとモッツァレラのサラダ",note:"前菜に",seasons:["summer"],ing:[{i:"トマト",b:2,u:"個"},{i:"モッツァレラ",b:1,u:"個"},{i:"オリーブオイル",b:null,u:"適量"},{i:"塩",b:null,u:"適量"}],steps:["交互に並べる。","オイルと塩をかける。"]}),
+d({cat:"side",c:"洋",name:"かぼちゃサラダ",note:"ほんのり甘い",seasons:["autumn"],ing:[{i:"かぼちゃ",b:0.25,u:"個"},{i:"マヨネーズ",b:2,u:"大さじ"},{i:"レーズン",b:null,u:"適量"}],steps:["かぼちゃを潰す。","マヨと和える。"]}),
+d({cat:"side",c:"洋",name:"アスパラのベーコン巻き",note:"春のおつまみ",seasons:["spring"],ing:[{i:"アスパラ",b:8,u:"本"},{i:"ベーコン",b:4,u:"枚"},{i:"こしょう",b:null,u:"適量"}],steps:["アスパラに巻く。","焼く。"]}),
+
+/* ============== 汁物（和） ============== */
+d({cat:"soup",c:"和",name:"豆腐とわかめの味噌汁",note:"定番の安心感",seasons:["all"],ing:[{i:"豆腐",b:0.5,u:"丁"},{i:"乾燥わかめ",b:3,u:"g"},{i:"味噌",b:3,u:"大さじ"},{i:"だし",b:600,u:"ml"}],steps:["だしを温める。","豆腐とわかめを入れる。","味噌を溶く。"]}),
+d({cat:"soup",c:"和",name:"なめこの味噌汁",note:"つるんと秋",seasons:["autumn"],ing:[{i:"なめこ",b:1,u:"袋"},{i:"豆腐",b:0.5,u:"丁"},{i:"味噌",b:3,u:"大さじ"},{i:"だし",b:600,u:"ml"}],steps:["だしに具を入れる。","ひと煮立ち。","味噌を溶く。"]}),
+d({cat:"soup",c:"和",name:"豚汁",note:"具だくさん",seasons:["autumn","winter"],ing:[{i:"豚肉",b:150,u:"g"},{i:"大根",b:0.2,u:"本"},{i:"人参",b:0.5,u:"本"},{i:"長ねぎ",b:0.5,u:"本"},{i:"味噌",b:3,u:"大さじ"}],steps:["肉と野菜を炒める。","だしで煮る。","味噌を溶く。"]}),
+d({cat:"soup",c:"和",name:"かきたま汁",note:"ふんわり卵",seasons:["all"],ing:[{i:"卵",b:2,u:"個"},{i:"だし",b:600,u:"ml"},{i:"醤油",b:1,u:"大さじ"},{i:"片栗粉",b:null,u:"適量"}],steps:["だしを調味する。","とろみをつける。","溶き卵を回し入れる。"]}),
+d({cat:"soup",c:"和",name:"玉ねぎの味噌汁",note:"甘みが出る",seasons:["all"],ing:[{i:"玉ねぎ",b:1,u:"個"},{i:"味噌",b:3,u:"大さじ"},{i:"だし",b:600,u:"ml"}],steps:["玉ねぎを薄切りに。","だしで煮る。","味噌を溶く。"]}),
+d({cat:"soup",c:"和",name:"なすの味噌汁",note:"夏の定番",seasons:["summer"],ing:[{i:"なす",b:2,u:"本"},{i:"味噌",b:3,u:"大さじ"},{i:"だし",b:600,u:"ml"}],steps:["なすを薄切りに。","だしで煮る。","味噌を溶く。"]}),
+d({cat:"soup",c:"和",name:"けんちん汁",note:"根菜たっぷり",seasons:["autumn","winter"],ing:[{i:"大根",b:0.2,u:"本"},{i:"人参",b:0.5,u:"本"},{i:"豆腐",b:0.5,u:"丁"},{i:"ごぼう",b:0.5,u:"本"},{i:"醤油",b:2,u:"大さじ"}],steps:["根菜を炒める。","だしで煮る。","豆腐を加え調味。"]}),
+d({cat:"soup",c:"和",name:"じゃがいもとわかめの味噌汁",note:"ほっくり",seasons:["all"],ing:[{i:"じゃがいも",b:2,u:"個"},{i:"乾燥わかめ",b:3,u:"g"},{i:"味噌",b:3,u:"大さじ"},{i:"だし",b:600,u:"ml"}],steps:["じゃがいもを煮る。","わかめを加える。","味噌を溶く。"]}),
+d({cat:"soup",c:"和",name:"あさりの味噌汁",note:"うまみ豊か",seasons:["spring"],ing:[{i:"あさり",b:1,u:"パック"},{i:"味噌",b:3,u:"大さじ"},{i:"だし",b:600,u:"ml"}],steps:["あさりを砂抜きする。","煮て口が開いたら味噌を溶く。"]}),
+d({cat:"soup",c:"和",name:"すまし汁",note:"上品な味わい",seasons:["all"],ing:[{i:"豆腐",b:0.3,u:"丁"},{i:"三つ葉",b:null,u:"適量"},{i:"だし",b:600,u:"ml"},{i:"醤油",b:1,u:"大さじ"}],steps:["だしを調味する。","豆腐を入れる。","三つ葉を添える。"]}),
+d({cat:"soup",c:"和",name:"さつま汁",note:"さつまいもで甘み",seasons:["autumn"],ing:[{i:"さつまいも",b:1,u:"本"},{i:"鶏もも肉",b:100,u:"g"},{i:"人参",b:0.5,u:"本"},{i:"味噌",b:3,u:"大さじ"}],steps:["鶏肉と野菜を煮る。","柔らかくなったら味噌を溶く。"]}),
+
+/* ============== 汁物（中） ============== */
+d({cat:"soup",c:"中",name:"中華卵スープ",note:"やさしい味",seasons:["all"],ing:[{i:"卵",b:2,u:"個"},{i:"長ねぎ",b:0.3,u:"本"},{i:"鶏がらスープの素",b:1,u:"大さじ"},{i:"水",b:600,u:"ml"}],steps:["スープを温める。","とろみをつける。","溶き卵を回す。"]}),
+d({cat:"soup",c:"中",name:"ワンタンスープ",note:"つるんと",seasons:["all"],ing:[{i:"豚ひき肉",b:150,u:"g"},{i:"ワンタンの皮",b:16,u:"枚"},{i:"長ねぎ",b:0.3,u:"本"},{i:"鶏がらスープの素",b:1,u:"大さじ"}],steps:["あんを皮で包む。","スープで煮る。","ねぎを散らす。"]}),
+d({cat:"soup",c:"中",name:"サンラータン",note:"酸辣で温まる",seasons:["winter"],ing:[{i:"卵",b:2,u:"個"},{i:"しいたけ",b:0.5,u:"パック"},{i:"酢",b:2,u:"大さじ"},{i:"鶏がらスープの素",b:1,u:"大さじ"}],steps:["具を煮る。","とろみをつける。","酢とラー油で仕上げる。"]}),
+d({cat:"soup",c:"中",name:"白菜と春雨の中華スープ",note:"体が温まる",seasons:["winter"],ing:[{i:"白菜",b:0.15,u:"個"},{i:"春雨",b:40,u:"g"},{i:"鶏がらスープの素",b:1,u:"大さじ"},{i:"水",b:700,u:"ml"}],steps:["白菜を煮る。","春雨を加える。","味付けする。"]}),
+d({cat:"soup",c:"中",name:"コーンと卵の中華スープ",note:"子ども好み",seasons:["all"],ing:[{i:"コーン",b:1,u:"缶"},{i:"卵",b:2,u:"個"},{i:"鶏がらスープの素",b:1,u:"大さじ"},{i:"水",b:600,u:"ml"}],steps:["コーンを煮る。","とろみをつける。","卵を回し入れる。"]}),
+d({cat:"soup",c:"中",name:"わかめスープ",note:"あっさり",seasons:["all"],ing:[{i:"乾燥わかめ",b:5,u:"g"},{i:"長ねぎ",b:0.3,u:"本"},{i:"鶏がらスープの素",b:1,u:"大さじ"},{i:"ごま油",b:1,u:"小さじ"}],steps:["わかめを戻す。","スープで温める。","ごま油を垂らす。"]}),
+d({cat:"soup",c:"中",name:"鶏団子スープ",note:"食べごたえ",seasons:["winter"],ing:[{i:"鶏ひき肉",b:250,u:"g"},{i:"長ねぎ",b:0.5,u:"本"},{i:"白菜",b:0.15,u:"個"},{i:"鶏がらスープの素",b:1,u:"大さじ"}],steps:["肉団子を作る。","スープで煮る。","野菜を加える。"]}),
+
+/* ============== 汁物（洋） ============== */
+d({cat:"soup",c:"洋",name:"コーンポタージュ",note:"クリーミー",seasons:["all"],ing:[{i:"コーン",b:1,u:"缶"},{i:"玉ねぎ",b:0.5,u:"個"},{i:"牛乳",b:300,u:"ml"},{i:"コンソメ",b:1,u:"個"}],steps:["玉ねぎを炒める。","ミキサーにかける。","牛乳で温める。"]}),
+d({cat:"soup",c:"洋",name:"ミネストローネ",note:"野菜たっぷり",seasons:["all"],ing:[{i:"玉ねぎ",b:1,u:"個"},{i:"人参",b:0.5,u:"本"},{i:"じゃがいも",b:1,u:"個"},{i:"トマト缶",b:1,u:"缶"},{i:"コンソメ",b:1,u:"個"}],steps:["野菜を炒める。","トマトと煮込む。","味を調える。"]}),
+d({cat:"soup",c:"洋",name:"オニオングラタンスープ",note:"あめ色玉ねぎ",seasons:["winter"],ing:[{i:"玉ねぎ",b:2,u:"個"},{i:"食パン",b:1,u:"枚"},{i:"チーズ",b:2,u:"枚"},{i:"コンソメ",b:1,u:"個"}],steps:["玉ねぎを炒める。","スープで煮る。","パンとチーズで焼く。"]}),
+d({cat:"soup",c:"洋",name:"クラムチャウダー",note:"あさりのうまみ",seasons:["winter"],ing:[{i:"あさり",b:1,u:"パック"},{i:"じゃがいも",b:2,u:"個"},{i:"玉ねぎ",b:1,u:"個"},{i:"牛乳",b:400,u:"ml"}],steps:["野菜を炒める。","あさりと煮る。","牛乳で仕上げる。"]}),
+d({cat:"soup",c:"洋",name:"かぼちゃのポタージュ",note:"やさしい甘さ",seasons:["autumn"],ing:[{i:"かぼちゃ",b:0.25,u:"個"},{i:"玉ねぎ",b:0.5,u:"個"},{i:"牛乳",b:300,u:"ml"},{i:"コンソメ",b:1,u:"個"}],steps:["かぼちゃを煮る。","ミキサーにかける。","牛乳で温める。"]}),
+d({cat:"soup",c:"洋",name:"野菜コンソメスープ",note:"あっさり",seasons:["all"],ing:[{i:"キャベツ",b:0.15,u:"個"},{i:"人参",b:0.3,u:"本"},{i:"ソーセージ",b:2,u:"本"},{i:"コンソメ",b:1,u:"個"}],steps:["野菜を切る。","コンソメで煮る。","味を調える。"]}),
+d({cat:"soup",c:"洋",name:"トマトスープ",note:"さっぱり",seasons:["summer"],ing:[{i:"トマト缶",b:1,u:"缶"},{i:"玉ねぎ",b:0.5,u:"個"},{i:"コンソメ",b:1,u:"個"},{i:"にんにく",b:1,u:"片"}],steps:["玉ねぎを炒める。","トマトで煮る。","味を調える。"]}),
+d({cat:"soup",c:"洋",name:"ポトフ",note:"じっくり煮込み",seasons:["winter"],ing:[{i:"ソーセージ",b:4,u:"本"},{i:"キャベツ",b:0.25,u:"個"},{i:"人参",b:1,u:"本"},{i:"じゃがいも",b:2,u:"個"},{i:"コンソメ",b:2,u:"個"}],steps:["大きめに切る。","コンソメで煮込む。","柔らかくなるまで。"]}),
+d({cat:"soup",c:"洋",name:"じゃがいもの冷製ポタージュ",note:"夏に冷やして",seasons:["summer"],ing:[{i:"じゃがいも",b:3,u:"個"},{i:"玉ねぎ",b:0.5,u:"個"},{i:"牛乳",b:300,u:"ml"},{i:"コンソメ",b:1,u:"個"}],steps:["じゃがいもを煮る。","ミキサーにかける。","冷やす。"]}),
+
+/* ============== 主食（共通・季節） ============== */
+d({cat:"staple",c:"共",name:"ごはん",note:"炊きたてを",seasons:["all"],weight:6,ing:[{i:"米",b:3,u:"合"},{i:"水",b:null,u:"適量"}],steps:["米を研ぐ。","水加減で炊く。"]}),
+d({cat:"staple",c:"共",name:"麦ごはん",note:"食物繊維をプラス",seasons:["all"],weight:2,ing:[{i:"米",b:2.5,u:"合"},{i:"押し麦",b:0.5,u:"合"},{i:"水",b:null,u:"適量"}],steps:["米と押し麦を研ぐ。","水を多めに炊く。"]}),
+d({cat:"staple",c:"共",name:"雑穀ごはん",note:"彩りと栄養",seasons:["all"],weight:2,ing:[{i:"米",b:3,u:"合"},{i:"雑穀ミックス",b:1,u:"袋"},{i:"水",b:null,u:"適量"}],steps:["雑穀を混ぜて研ぐ。","炊く。"]}),
+d({cat:"staple",c:"共",name:"ガーリックライス",note:"香ばしい",seasons:["all"],weight:1,ing:[{i:"ごはん",b:4,u:"杯"},{i:"にんにく",b:2,u:"片"},{i:"バター",b:15,u:"g"},{i:"醤油",b:1,u:"大さじ"}],steps:["にんにくをバターで炒める。","ごはんを炒める。","醤油で香りづけ。"]}),
+d({cat:"staple",c:"共",name:"パン",note:"軽やかに",seasons:["all"],weight:0.7,ing:[{i:"食パン",b:4,u:"枚"},{i:"バター",b:null,u:"適量"}],steps:["トーストする。","バターを塗る。"]}),
+d({cat:"staple",c:"共",name:"バターライス",note:"洋食に合う",seasons:["all"],weight:0.8,ing:[{i:"ごはん",b:4,u:"杯"},{i:"バター",b:15,u:"g"},{i:"コンソメ",b:1,u:"個"}],steps:["バターでごはんを炒める。","コンソメで味付け。"]}),
+d({cat:"staple",c:"和",name:"炊き込みごはん",note:"きのこの香り",seasons:["autumn"],weight:1.5,ing:[{i:"米",b:3,u:"合"},{i:"しめじ",b:1,u:"パック"},{i:"人参",b:0.5,u:"本"},{i:"めんつゆ",b:3,u:"大さじ"}],steps:["具とめんつゆを入れる。","炊く。","混ぜる。"]}),
+d({cat:"staple",c:"和",name:"たけのこごはん",note:"春の香り",seasons:["spring"],weight:1.5,ing:[{i:"米",b:3,u:"合"},{i:"たけのこ",b:1,u:"本"},{i:"油揚げ",b:1,u:"枚"},{i:"醤油",b:2,u:"大さじ"}],steps:["たけのこを切る。","具と炊く。","混ぜる。"]}),
+];
+DISHES.push(
+/* 追加：和 主菜 */
+d({cat:"main",c:"和",name:"肉豆腐",note:"だしがしみた豆腐",seasons:["all"],protein:"pork",ing:[{i:"豚肉",b:250,u:"g"},{i:"豆腐",b:1,u:"丁"},{i:"長ねぎ",b:1,u:"本"},{i:"醤油",b:3,u:"大さじ"},{i:"みりん",b:2,u:"大さじ"}],steps:["豆腐とねぎを切る。","豚肉とだしで煮る。","味を含ませる。"]}),
+d({cat:"main",c:"和",name:"鶏のみぞれ煮",note:"大根おろしでさっぱり",seasons:["all"],protein:"chicken",ing:[{i:"鶏もも肉",b:400,u:"g"},{i:"大根",b:0.3,u:"本"},{i:"めんつゆ",b:4,u:"大さじ"},{i:"片栗粉",b:null,u:"適量"}],steps:["鶏肉を焼く。","大根おろしとつゆで煮る。","とろみをつける。"]}),
+d({cat:"main",c:"和",name:"さわらの西京焼き",note:"上品な味噌風味",seasons:["winter","spring"],protein:"fish",ing:[{i:"さわら",b:4,u:"切れ"},{i:"味噌",b:3,u:"大さじ"},{i:"みりん",b:2,u:"大さじ"},{i:"砂糖",b:1,u:"大さじ"}],steps:["味噌だれに漬ける。","焦がさず焼く。"]}),
+d({cat:"main",c:"和",name:"いわしの梅煮",note:"骨まで柔らか",seasons:["all"],protein:"fish",ing:[{i:"いわし",b:4,u:"尾"},{i:"梅干し",b:2,u:"個"},{i:"生姜",b:1,u:"片"},{i:"醤油",b:2,u:"大さじ"}],steps:["いわしを下処理。","梅と生姜で煮る。","味を含ませる。"]}),
+d({cat:"main",c:"和",name:"かじきの照り焼き",note:"ふっくら",seasons:["all"],protein:"fish",ing:[{i:"かじき",b:4,u:"切れ"},{i:"醤油",b:2,u:"大さじ"},{i:"みりん",b:2,u:"大さじ"},{i:"砂糖",b:1,u:"大さじ"}],steps:["かじきを焼く。","たれを煮からめる。"]}),
+d({cat:"main",c:"和",name:"ねぎ塩豚バラ炒め",note:"ご飯がすすむ塩だれ",seasons:["all"],protein:"pork",ing:[{i:"豚バラ肉",b:350,u:"g"},{i:"長ねぎ",b:1,u:"本"},{i:"ごま油",b:1,u:"大さじ"},{i:"塩",b:null,u:"適量"}],steps:["豚バラを炒める。","ねぎを加える。","塩だれで味付け。"]}),
+d({cat:"main",c:"和",name:"鶏むね肉の梅しそ焼き",note:"さっぱり夏向き",seasons:["summer"],protein:"chicken",ing:[{i:"鶏むね肉",b:400,u:"g"},{i:"梅干し",b:2,u:"個"},{i:"大葉",b:6,u:"枚"},{i:"片栗粉",b:null,u:"適量"}],steps:["鶏肉に梅と大葉を巻く。","片栗粉をまぶす。","焼く。"]}),
+d({cat:"main",c:"和",name:"いか大根",note:"うまみが染みる",seasons:["winter"],protein:"fish",ing:[{i:"いか",b:2,u:"杯"},{i:"大根",b:0.4,u:"本"},{i:"醤油",b:3,u:"大さじ"},{i:"生姜",b:1,u:"片"}],steps:["いかと大根を切る。","だしと醤油で煮る。","味を含ませる。"]}),
+d({cat:"main",c:"和",name:"あじフライ",note:"サクサク定食",seasons:["all"],protein:"fish",ing:[{i:"あじ",b:4,u:"尾"},{i:"卵",b:1,u:"個"},{i:"パン粉",b:1,u:"カップ"},{i:"小麦粉",b:null,u:"適量"}],steps:["あじを開く。","衣をつける。","揚げる。"]}),
+d({cat:"main",c:"和",name:"豚バラと大根のさっぱり煮",note:"ほろほろ",seasons:["winter"],protein:"pork",ing:[{i:"豚バラ肉",b:300,u:"g"},{i:"大根",b:0.4,u:"本"},{i:"酢",b:2,u:"大さじ"},{i:"醤油",b:3,u:"大さじ"}],steps:["豚バラと大根を煮る。","酢と醤油でさっぱり煮込む。"]}),
+d({cat:"main",c:"和",name:"鶏ひき肉と豆腐のふわふわ煮",note:"やさしい味",seasons:["all"],protein:"tofu",ing:[{i:"鶏ひき肉",b:200,u:"g"},{i:"豆腐",b:1,u:"丁"},{i:"長ねぎ",b:0.5,u:"本"},{i:"めんつゆ",b:3,u:"大さじ"}],steps:["豆腐とひき肉を煮る。","とろみをつける。","ねぎを散らす。"]}),
+/* 追加：中 主菜 */
+d({cat:"main",c:"中",name:"麻婆春雨",note:"つるんと食べやすい",seasons:["all"],protein:"mince",ing:[{i:"豚ひき肉",b:200,u:"g"},{i:"春雨",b:80,u:"g"},{i:"長ねぎ",b:0.5,u:"本"},{i:"豆板醤",b:null,u:"適量"},{i:"鶏がらスープの素",b:1,u:"大さじ"}],steps:["ひき肉を炒める。","スープと春雨を煮る。","味を絡める。"]}),
+d({cat:"main",c:"中",name:"黒酢酢鶏",note:"こく深い甘酢",seasons:["all"],protein:"chicken",ing:[{i:"鶏もも肉",b:400,u:"g"},{i:"玉ねぎ",b:1,u:"個"},{i:"ピーマン",b:2,u:"個"},{i:"黒酢",b:3,u:"大さじ"},{i:"砂糖",b:2,u:"大さじ"}],steps:["鶏肉を揚げる。","野菜を炒める。","黒酢あんを絡める。"]}),
+d({cat:"main",c:"中",name:"鶏肉のチリソース",note:"ピリ辛で食欲増",seasons:["all"],protein:"chicken",ing:[{i:"鶏むね肉",b:400,u:"g"},{i:"長ねぎ",b:0.5,u:"本"},{i:"ケチャップ",b:3,u:"大さじ"},{i:"豆板醤",b:null,u:"適量"}],steps:["鶏肉に下味と片栗粉。","炒める。","チリソースを絡める。"]}),
+d({cat:"main",c:"中",name:"海老と卵の中華炒め",note:"ふんわり",seasons:["all"],protein:"fish",ing:[{i:"えび",b:12,u:"尾"},{i:"卵",b:4,u:"個"},{i:"長ねぎ",b:0.5,u:"本"},{i:"鶏がらスープの素",b:1,u:"小さじ"}],steps:["卵を半熟に炒める。","えびを炒める。","合わせて味付け。"]}),
+d({cat:"main",c:"中",name:"麻婆厚揚げ",note:"ボリューム満点",seasons:["all"],protein:"tofu",ing:[{i:"厚揚げ",b:2,u:"枚"},{i:"合挽肉",b:150,u:"g"},{i:"長ねぎ",b:0.5,u:"本"},{i:"豆板醤",b:null,u:"適量"}],steps:["厚揚げを切る。","ひき肉を炒める。","煮てとろみをつける。"]}),
+d({cat:"main",c:"中",name:"豚バラと白菜のうま煮",note:"とろとろ白菜",seasons:["winter"],protein:"pork",ing:[{i:"豚バラ肉",b:300,u:"g"},{i:"白菜",b:0.3,u:"個"},{i:"鶏がらスープの素",b:1,u:"大さじ"},{i:"オイスターソース",b:1,u:"大さじ"}],steps:["豚バラと白菜を煮る。","とろみをつける。"]}),
+d({cat:"main",c:"中",name:"なすとひき肉のオイスター炒め",note:"こってり",seasons:["summer"],protein:"mince",ing:[{i:"なす",b:3,u:"本"},{i:"豚ひき肉",b:200,u:"g"},{i:"オイスターソース",b:1.5,u:"大さじ"},{i:"にんにく",b:1,u:"片"}],steps:["なすを炒める。","ひき肉を加える。","オイスターで味付け。"]}),
+/* 追加：洋 主菜 */
+d({cat:"main",c:"洋",name:"タコライス",note:"スパイシーで人気",seasons:["all"],protein:"mince",oneplate:true,ing:[{i:"合挽肉",b:300,u:"g"},{i:"レタス",b:0.5,u:"個"},{i:"トマト",b:2,u:"個"},{i:"チーズ",b:4,u:"枚"},{i:"ごはん",b:4,u:"杯"}],steps:["ひき肉をスパイスで炒める。","野菜を切る。","ごはんにのせる。"]}),
+d({cat:"main",c:"洋",name:"チリコンカン",note:"豆たっぷり",seasons:["all"],protein:"mince",ing:[{i:"合挽肉",b:300,u:"g"},{i:"ミックスビーンズ",b:1,u:"缶"},{i:"玉ねぎ",b:1,u:"個"},{i:"トマト缶",b:1,u:"缶"}],steps:["ひき肉と玉ねぎを炒める。","豆とトマトで煮込む。","チリパウダーで味付け。"]}),
+d({cat:"main",c:"洋",name:"スパニッシュオムレツ",note:"具だくさん",seasons:["all"],protein:"egg",ing:[{i:"卵",b:6,u:"個"},{i:"じゃがいも",b:2,u:"個"},{i:"玉ねぎ",b:1,u:"個"},{i:"ベーコン",b:3,u:"枚"}],steps:["具を炒める。","卵液と合わせる。","両面を焼く。"]}),
+d({cat:"main",c:"洋",name:"ポークチャップ",note:"ケチャップソース",seasons:["all"],protein:"pork",ing:[{i:"豚肉",b:4,u:"枚"},{i:"玉ねぎ",b:1,u:"個"},{i:"ケチャップ",b:3,u:"大さじ"},{i:"中濃ソース",b:1,u:"大さじ"}],steps:["豚肉を焼く。","玉ねぎを炒める。","ソースで煮絡める。"]}),
+d({cat:"main",c:"洋",name:"サーモンのホイル焼き",note:"野菜も一緒に",seasons:["all"],protein:"fish",ing:[{i:"鮭",b:4,u:"切れ"},{i:"玉ねぎ",b:1,u:"個"},{i:"しめじ",b:1,u:"パック"},{i:"バター",b:20,u:"g"}],steps:["ホイルに鮭と野菜を包む。","バターをのせる。","蒸し焼きにする。"]}),
+d({cat:"main",c:"洋",name:"白身魚のトマトソテー",note:"あっさり洋風",seasons:["all"],protein:"fish",ing:[{i:"白身魚",b:4,u:"切れ"},{i:"トマト缶",b:0.5,u:"缶"},{i:"にんにく",b:1,u:"片"},{i:"オリーブオイル",b:1,u:"大さじ"}],steps:["魚を焼く。","トマトソースを作る。","かける。"]}),
+d({cat:"main",c:"洋",name:"ガパオライス",note:"バジル香るアジアン",seasons:["summer"],protein:"chicken",oneplate:true,ing:[{i:"鶏ひき肉",b:300,u:"g"},{i:"ピーマン",b:2,u:"個"},{i:"卵",b:4,u:"個"},{i:"オイスターソース",b:1.5,u:"大さじ"},{i:"ごはん",b:4,u:"杯"}],steps:["ひき肉と野菜を炒める。","目玉焼きを作る。","ごはんにのせる。"]}),
+d({cat:"main",c:"洋",name:"ビーフストロガノフ",note:"濃厚クリーム",seasons:["winter"],protein:"beef",oneplate:true,ing:[{i:"牛肉",b:300,u:"g"},{i:"玉ねぎ",b:1,u:"個"},{i:"しめじ",b:1,u:"パック"},{i:"生クリーム",b:100,u:"ml"},{i:"ごはん",b:4,u:"杯"}],steps:["牛肉と玉ねぎを炒める。","クリームで煮込む。","ごはんに添える。"]}),
+/* 追加：副菜 */
+d({cat:"side",c:"和",name:"なすの揚げ浸し",note:"ジューシー",seasons:["summer"],ing:[{i:"なす",b:3,u:"本"},{i:"めんつゆ",b:3,u:"大さじ"},{i:"生姜",b:1,u:"片"}],steps:["なすを揚げる。","つゆに浸す。","冷やす。"]}),
+d({cat:"side",c:"和",name:"ピーマンのおかか炒め",note:"無限ピーマン",seasons:["summer"],ing:[{i:"ピーマン",b:5,u:"個"},{i:"かつお節",b:null,u:"適量"},{i:"醤油",b:1,u:"大さじ"}],steps:["ピーマンを細切りに。","炒める。","かつお節と醤油で味付け。"]}),
+d({cat:"side",c:"和",name:"里芋の煮っころがし",note:"ほっこり",seasons:["autumn"],ing:[{i:"里芋",b:6,u:"個"},{i:"醤油",b:2,u:"大さじ"},{i:"砂糖",b:1.5,u:"大さじ"}],steps:["里芋の皮をむく。","だしで煮る。","煮からめる。"]}),
+d({cat:"side",c:"和",name:"ごぼうサラダ",note:"マヨでこく",seasons:["all"],ing:[{i:"ごぼう",b:1,u:"本"},{i:"人参",b:0.5,u:"本"},{i:"マヨネーズ",b:3,u:"大さじ"},{i:"白ごま",b:null,u:"適量"}],steps:["ごぼうと人参を細切りに。","茹でる。","マヨとごまで和える。"]}),
+d({cat:"side",c:"和",name:"枝豆",note:"塩ゆでで手軽",seasons:["summer"],ing:[{i:"枝豆",b:1,u:"袋"},{i:"塩",b:null,u:"適量"}],steps:["塩をまぶす。","茹でる。"]}),
+d({cat:"side",c:"和",name:"茶碗蒸し",note:"つるんとなめらか",seasons:["all"],ing:[{i:"卵",b:3,u:"個"},{i:"だし",b:450,u:"ml"},{i:"鶏もも肉",b:80,u:"g"},{i:"しいたけ",b:0.5,u:"パック"}],steps:["卵とだしを混ぜる。","具を入れる。","蒸す。"]}),
+d({cat:"side",c:"中",name:"ほうれん草のナムル",note:"ごま油香る",seasons:["all"],ing:[{i:"ほうれん草",b:1,u:"束"},{i:"ごま油",b:1,u:"大さじ"},{i:"鶏がらスープの素",b:1,u:"小さじ"},{i:"白ごま",b:null,u:"適量"}],steps:["茹でて絞る。","調味料で和える。"]}),
+d({cat:"side",c:"中",name:"中華風冷奴",note:"ピリ辛だれ",seasons:["summer"],ing:[{i:"豆腐",b:1,u:"丁"},{i:"長ねぎ",b:0.3,u:"本"},{i:"ごま油",b:1,u:"大さじ"},{i:"ラー油",b:null,u:"適量"}],steps:["豆腐を盛る。","薬味とたれをかける。"]}),
+d({cat:"side",c:"洋",name:"ほうれん草とベーコンのソテー",note:"手早く一品",seasons:["all"],ing:[{i:"ほうれん草",b:1,u:"束"},{i:"ベーコン",b:3,u:"枚"},{i:"にんにく",b:1,u:"片"},{i:"バター",b:10,u:"g"}],steps:["ベーコンを炒める。","ほうれん草を加える。","塩こしょうで味付け。"]}),
+d({cat:"side",c:"洋",name:"コーンとツナのサラダ",note:"子どもに人気",seasons:["all"],ing:[{i:"コーン",b:1,u:"缶"},{i:"ツナ缶",b:1,u:"缶"},{i:"レタス",b:0.3,u:"個"},{i:"マヨネーズ",b:2,u:"大さじ"}],steps:["材料を合わせる。","マヨで和える。"]}),
+d({cat:"side",c:"洋",name:"ポテトのチーズ焼き",note:"とろけるチーズ",seasons:["all"],ing:[{i:"じゃがいも",b:3,u:"個"},{i:"チーズ",b:3,u:"枚"},{i:"ベーコン",b:2,u:"枚"}],steps:["じゃがいもを茹でる。","チーズをのせる。","焼く。"]}),
+/* 追加：汁物 */
+d({cat:"soup",c:"和",name:"きのこの味噌汁",note:"香り高い",seasons:["autumn"],ing:[{i:"しめじ",b:1,u:"パック"},{i:"えのき",b:0.5,u:"袋"},{i:"味噌",b:3,u:"大さじ"},{i:"だし",b:600,u:"ml"}],steps:["きのこを煮る。","味噌を溶く。"]}),
+d({cat:"soup",c:"和",name:"大根と油揚げの味噌汁",note:"やさしい",seasons:["winter"],ing:[{i:"大根",b:0.2,u:"本"},{i:"油揚げ",b:1,u:"枚"},{i:"味噌",b:3,u:"大さじ"},{i:"だし",b:600,u:"ml"}],steps:["大根を煮る。","油揚げを加える。","味噌を溶く。"]}),
+d({cat:"soup",c:"和",name:"あおさの味噌汁",note:"磯の香り",seasons:["all"],ing:[{i:"あおさ",b:5,u:"g"},{i:"豆腐",b:0.3,u:"丁"},{i:"味噌",b:3,u:"大さじ"},{i:"だし",b:600,u:"ml"}],steps:["だしを温める。","豆腐とあおさを入れる。","味噌を溶く。"]}),
+d({cat:"soup",c:"中",name:"トマトと卵の中華スープ",note:"彩りよく",seasons:["summer"],ing:[{i:"トマト",b:2,u:"個"},{i:"卵",b:2,u:"個"},{i:"鶏がらスープの素",b:1,u:"大さじ"},{i:"水",b:600,u:"ml"}],steps:["トマトを煮る。","溶き卵を回し入れる。","味付けする。"]}),
+d({cat:"soup",c:"中",name:"餃子スープ",note:"つるんと満足",seasons:["all"],ing:[{i:"餃子",b:8,u:"個"},{i:"白菜",b:0.1,u:"個"},{i:"鶏がらスープの素",b:1,u:"大さじ"},{i:"ごま油",b:1,u:"小さじ"}],steps:["スープを温める。","餃子と白菜を煮る。","ごま油を垂らす。"]}),
+d({cat:"soup",c:"洋",name:"ベーコンと野菜のスープ",note:"具だくさん",seasons:["all"],ing:[{i:"ベーコン",b:3,u:"枚"},{i:"キャベツ",b:0.15,u:"個"},{i:"人参",b:0.3,u:"本"},{i:"コンソメ",b:1,u:"個"}],steps:["野菜を切る。","コンソメで煮る。","味を調える。"]}),
+/* 追加：主食 */
+d({cat:"staple",c:"和",name:"おにぎり",note:"具はお好みで",seasons:["all"],weight:1,ing:[{i:"ごはん",b:4,u:"杯"},{i:"塩",b:null,u:"適量"},{i:"刻みのり",b:null,u:"適量"}],steps:["ごはんを握る。","のりを巻く。"]}),
+d({cat:"staple",c:"和",name:"さつまいもごはん",note:"ほんのり甘い",seasons:["autumn"],weight:1.3,ing:[{i:"米",b:3,u:"合"},{i:"さつまいも",b:1,u:"本"},{i:"塩",b:1,u:"小さじ"}],steps:["さつまいもを角切りに。","米と炊く。","混ぜる。"]}),
+d({cat:"staple",c:"和",name:"とうもろこしごはん",note:"夏の香り",seasons:["summer"],weight:1.3,ing:[{i:"米",b:3,u:"合"},{i:"とうもろこし",b:1,u:"本"},{i:"塩",b:1,u:"小さじ"}],steps:["コーンを実にする。","米と炊く。","混ぜる。"]}),
+d({cat:"staple",c:"洋",name:"ピラフ",note:"バター香る",seasons:["all"],weight:1,ing:[{i:"米",b:3,u:"合"},{i:"玉ねぎ",b:0.5,u:"個"},{i:"ソーセージ",b:3,u:"本"},{i:"コンソメ",b:1,u:"個"},{i:"バター",b:15,u:"g"}],steps:["具を炒める。","米とコンソメで炊く。","混ぜる。"]}),
+);
+DISHES.push(
+/* ===== 朝食 ===== */
+d({cat:"staple",slot:"staple",meal:"breakfast",c:"和",name:"ごはん",note:"炊きたて",seasons:["all"],ing:[{i:"米",b:2,u:"合"}],steps:["米を炊く。"]}),
+d({cat:"staple",slot:"staple",meal:"breakfast",c:"洋",name:"トースト",note:"こんがり",seasons:["all"],ing:[{i:"食パン",b:4,u:"枚"},{i:"バター",b:null,u:"適量"}],steps:["トーストする。","バターを塗る。"]}),
+d({cat:"staple",slot:"staple",meal:"breakfast",c:"和",name:"塩むすび",note:"手軽に",seasons:["all"],ing:[{i:"ごはん",b:4,u:"杯"},{i:"塩",b:null,u:"適量"}],steps:["ごはんを握る。"]}),
+d({cat:"staple",slot:"staple",meal:"breakfast",c:"洋",name:"ロールパン",note:"ふんわり",seasons:["all"],ing:[{i:"ロールパン",b:8,u:"個"}],steps:["温める。"]}),
+d({cat:"staple",slot:"staple",meal:"breakfast",c:"和",name:"卵かけごはん",note:"朝の定番",seasons:["all"],protein:"egg",ing:[{i:"ごはん",b:4,u:"杯"},{i:"卵",b:4,u:"個"},{i:"醤油",b:null,u:"適量"}],steps:["ごはんに卵を割り入れる。","醤油をかける。"]}),
+d({cat:"main",slot:"main",meal:"breakfast",c:"洋",name:"目玉焼き",note:"半熟がうれしい",seasons:["all"],protein:"egg",ing:[{i:"卵",b:4,u:"個"},{i:"塩",b:null,u:"適量"}],steps:["卵を焼く。"]}),
+d({cat:"main",slot:"main",meal:"breakfast",c:"洋",name:"スクランブルエッグ",note:"ふわとろ",seasons:["all"],protein:"egg",ing:[{i:"卵",b:4,u:"個"},{i:"牛乳",b:30,u:"ml"},{i:"バター",b:10,u:"g"}],steps:["卵と牛乳を混ぜる。","炒める。"]}),
+d({cat:"main",slot:"main",meal:"breakfast",c:"和",name:"ふんわり卵焼き",note:"やさしい甘さ",seasons:["all"],protein:"egg",ing:[{i:"卵",b:4,u:"個"},{i:"砂糖",b:1,u:"大さじ"}],steps:["卵を巻きながら焼く。"]}),
+d({cat:"main",slot:"main",meal:"breakfast",c:"和",name:"焼き鮭",note:"朝の定番",seasons:["all"],protein:"fish",ing:[{i:"鮭",b:4,u:"切れ"},{i:"塩",b:null,u:"適量"}],steps:["塩をふって焼く。"]}),
+d({cat:"main",slot:"main",meal:"breakfast",c:"洋",name:"ソーセージソテー",note:"こんがり",seasons:["all"],protein:"pork",ing:[{i:"ソーセージ",b:8,u:"本"}],steps:["焼く。"]}),
+d({cat:"main",slot:"main",meal:"breakfast",c:"洋",name:"ベーコンエッグ",note:"朝の王道",seasons:["all"],protein:"egg",ing:[{i:"ベーコン",b:4,u:"枚"},{i:"卵",b:4,u:"個"}],steps:["ベーコンを焼く。","卵を割り入れる。"]}),
+d({cat:"main",slot:"main",meal:"breakfast",c:"和",name:"納豆",note:"混ぜるだけ",seasons:["all"],protein:"tofu",ing:[{i:"納豆",b:4,u:"パック"},{i:"醤油",b:null,u:"適量"}],steps:["よく混ぜる。"]}),
+d({cat:"main",slot:"main",meal:"breakfast",c:"洋",name:"ハムエッグ",note:"のせて焼くだけ",seasons:["all"],protein:"egg",ing:[{i:"ハム",b:4,u:"枚"},{i:"卵",b:4,u:"個"}],steps:["ハムをのせ卵を割り入れる。","焼く。"]}),
+d({cat:"main",slot:"main",meal:"breakfast",c:"和",name:"しらすおろし",note:"さっぱり",seasons:["all"],protein:"fish",ing:[{i:"しらす",b:60,u:"g"},{i:"大根",b:0.1,u:"本"},{i:"醤油",b:null,u:"適量"}],steps:["大根をおろす。","しらすをのせる。","醤油を少々。"]}),
+d({cat:"main",slot:"main",meal:"breakfast",c:"和",name:"厚揚げ焼き",note:"香ばしい",seasons:["all"],protein:"tofu",ing:[{i:"厚揚げ",b:2,u:"枚"},{i:"醤油",b:null,u:"適量"},{i:"かつお節",b:null,u:"適量"}],steps:["厚揚げを焼く。","醤油とかつお節をかける。"]}),
+d({cat:"side",slot:"side",meal:"breakfast",c:"和",name:"味噌汁",note:"ほっとする",seasons:["all"],ing:[{i:"豆腐",b:0.5,u:"丁"},{i:"乾燥わかめ",b:3,u:"g"},{i:"味噌",b:3,u:"大さじ"},{i:"だし",b:600,u:"ml"}],steps:["だしを温める。","具を入れる。","味噌を溶く。"]}),
+d({cat:"side",slot:"side",meal:"breakfast",c:"洋",name:"ヨーグルト",note:"さっぱり",seasons:["all"],ing:[{i:"ヨーグルト",b:4,u:"個"}],steps:["器に盛る。"]}),
+d({cat:"side",slot:"side",meal:"breakfast",c:"洋",name:"グリーンサラダ",note:"野菜を補給",seasons:["all"],ing:[{i:"レタス",b:0.5,u:"個"},{i:"トマト",b:1,u:"個"},{i:"ドレッシング",b:null,u:"適量"}],steps:["野菜を切る。","ドレッシングをかける。"]}),
+d({cat:"side",slot:"side",meal:"breakfast",c:"洋",name:"フルーツ",note:"季節の果物で",seasons:["all"],ing:[{i:"季節の果物",b:null,u:"適量"}],steps:["切って盛る。"]}),
+d({cat:"side",slot:"side",meal:"breakfast",c:"和",name:"青菜のおひたし",note:"あと一品",seasons:["all"],ing:[{i:"ほうれん草",b:1,u:"束"},{i:"めんつゆ",b:2,u:"大さじ"}],steps:["茹でて和える。"]}),
+d({cat:"side",slot:"side",meal:"breakfast",c:"洋",name:"コーンスープ",note:"あたたか",seasons:["all"],ing:[{i:"コーン",b:1,u:"缶"},{i:"牛乳",b:200,u:"ml"},{i:"コンソメ",b:1,u:"個"}],steps:["温めて混ぜる。"]}),
+d({cat:"side",slot:"side",meal:"breakfast",c:"和",name:"浅漬け",note:"箸休め",seasons:["all"],ing:[{i:"きゅうり",b:1,u:"本"},{i:"塩",b:null,u:"適量"}],steps:["切って塩でもむ。"]}),
+/* ===== 昼食（一皿もの中心） ===== */
+d({cat:"main",slot:"main",meal:"lunch",c:"中",name:"醤油ラーメン",note:"あっさり",seasons:["all"],protein:"pork",ing:[{i:"中華麺",b:4,u:"玉"},{i:"チャーシュー",b:8,u:"枚"},{i:"長ねぎ",b:1,u:"本"},{i:"鶏がらスープの素",b:2,u:"大さじ"}],steps:["スープを作る。","麺を茹でる。","具をのせる。"]}),
+d({cat:"main",slot:"main",meal:"lunch",c:"中",name:"味噌ラーメン",note:"こく旨",seasons:["all"],protein:"pork",ing:[{i:"中華麺",b:4,u:"玉"},{i:"豚ひき肉",b:150,u:"g"},{i:"もやし",b:1,u:"袋"},{i:"味噌",b:3,u:"大さじ"}],steps:["スープを作る。","麺を茹でる。","具をのせる。"]}),
+d({cat:"main",slot:"main",meal:"lunch",c:"中",name:"冷やし中華",note:"夏の定番",seasons:["summer"],protein:"egg",ing:[{i:"中華麺",b:4,u:"玉"},{i:"きゅうり",b:1,u:"本"},{i:"ハム",b:4,u:"枚"},{i:"卵",b:2,u:"個"}],steps:["麺を茹でて冷やす。","具をのせる。","たれをかける。"]}),
+d({cat:"main",slot:"main",meal:"lunch",c:"和",name:"ざるそば",note:"のどごし",seasons:["summer"],protein:"none",ing:[{i:"そば",b:4,u:"玉"},{i:"めんつゆ",b:null,u:"適量"},{i:"刻みのり",b:null,u:"適量"}],steps:["そばを茹でて冷やす。","つゆで食べる。"]}),
+d({cat:"main",slot:"main",meal:"lunch",c:"和",name:"きつねうどん",note:"やさしい味",seasons:["all"],protein:"none",ing:[{i:"うどん",b:4,u:"玉"},{i:"油揚げ",b:2,u:"枚"},{i:"めんつゆ",b:null,u:"適量"}],steps:["油揚げを甘く煮る。","うどんを茹でる。","つゆを注ぐ。"]}),
+d({cat:"main",slot:"main",meal:"lunch",c:"和",name:"そうめん",note:"つるっと",seasons:["summer"],protein:"none",ing:[{i:"そうめん",b:4,u:"束"},{i:"めんつゆ",b:null,u:"適量"},{i:"みょうが",b:null,u:"適量"}],steps:["茹でて冷やす。","薬味とつゆで。"]}),
+d({cat:"main",slot:"main",meal:"lunch",c:"洋",name:"ミックスサンド",note:"手軽ランチ",seasons:["all"],protein:"egg",ing:[{i:"食パン",b:8,u:"枚"},{i:"ハム",b:4,u:"枚"},{i:"卵",b:3,u:"個"},{i:"レタス",b:0.3,u:"個"}],steps:["卵サラダを作る。","具をはさむ。","切る。"]}),
+d({cat:"main",slot:"main",meal:"lunch",c:"和",name:"釜玉うどん",note:"卵がからむ",seasons:["all"],protein:"egg",ing:[{i:"うどん",b:4,u:"玉"},{i:"卵",b:4,u:"個"},{i:"めんつゆ",b:null,u:"適量"}],steps:["うどんを茹でる。","卵とめんつゆを絡める。"]}),
+d({cat:"main",slot:"main",meal:"lunch",c:"中",name:"ビビンバ",note:"野菜たっぷり",seasons:["all"],protein:"beef",ing:[{i:"ごはん",b:4,u:"杯"},{i:"牛肉",b:250,u:"g"},{i:"ほうれん草",b:1,u:"束"},{i:"もやし",b:1,u:"袋"},{i:"卵",b:4,u:"個"}],steps:["ナムルを作る。","牛肉を炒める。","ごはんにのせる。"]}),
+d({cat:"side",slot:"side",meal:"lunch",c:"中",name:"中華わかめスープ",note:"あっさり",seasons:["all"],ing:[{i:"乾燥わかめ",b:5,u:"g"},{i:"鶏がらスープの素",b:1,u:"大さじ"},{i:"ごま油",b:1,u:"小さじ"}],steps:["スープを温める。","わかめを入れる。"]}),
+d({cat:"side",slot:"side",meal:"lunch",c:"洋",name:"ミニサラダ",note:"野菜を添えて",seasons:["all"],ing:[{i:"レタス",b:0.3,u:"個"},{i:"トマト",b:1,u:"個"},{i:"ドレッシング",b:null,u:"適量"}],steps:["切って盛る。"]}),
+d({cat:"side",slot:"side",meal:"lunch",c:"和",name:"即席味噌汁",note:"ほっと一息",seasons:["all"],ing:[{i:"豆腐",b:0.3,u:"丁"},{i:"味噌",b:2,u:"大さじ"},{i:"だし",b:500,u:"ml"}],steps:["だしを温める。","味噌を溶く。"]}),
+d({cat:"side",slot:"side",meal:"lunch",c:"洋",name:"コンソメスープ",note:"やさしい",seasons:["all"],ing:[{i:"玉ねぎ",b:0.5,u:"個"},{i:"コンソメ",b:1,u:"個"},{i:"水",b:500,u:"ml"}],steps:["玉ねぎを煮る。","コンソメで味付け。"]}),
+);
+/* meal/slot の正規化：夕食の既存料理に meal/slot を付与。一皿ものは昼食にも使えるよう any に */
+DISHES.forEach(x=>{ if(!x.slot)x.slot=x.cat; if(!x.meal)x.meal=(x.cat==="main"&&x.oneplate)?"any":"dinner"; });
+const DAYS = ["月","火","水","木","金","土","日"];
+const MEAL_TYPES=[{key:"breakfast",label:"朝食"},{key:"lunch",label:"昼食"},{key:"dinner",label:"夕食"}];
+function defaultMealPlan(){const o={};["月","火","水","木","金","土","日"].forEach(dy=>o[dy]={breakfast:false,lunch:false,dinner:true});return o;}
+const state = {
+  season:(function(){const m=new Date().getMonth()+1;if(m>=3&&m<=5)return"spring";if(m>=6&&m<=8)return"summer";if(m>=9&&m<=11)return"autumn";return"winter";})(),
+  ingredients:[], family:4, cuisines:new Set(["和","中","洋"]), mealPlan:defaultMealPlan(), plan:null,
+};
+const CUISINES = ["和","中","洋"];
+const favorites = (function(){try{return new Set(JSON.parse(localStorage.getItem("kondate_fav")||"[]"));}catch(e){return new Set();}})();
+function saveFav(){try{localStorage.setItem("kondate_fav",JSON.stringify([...favorites]));}catch(e){}}
+
+const nameSet = () => new Set(state.ingredients.map(i=>i.name));
+function fridgeMatch(itemName){ return state.ingredients.some(f=>itemName.includes(f.name)||f.name.includes(itemName)); }
+function fridgeMatchCount(dish){ let n=0;(dish.ing||[]).forEach(g=>{if(!PANTRY.has(g.i)&&fridgeMatch(g.i))n++;});return n; }
+function seasonOK(x){ return x.seasons.includes("all")||x.seasons.includes(state.season); }
+function cuisineOK(x){ return x.c==="共"||state.cuisines.has(x.c); }
+function fmtAmount(g,family){ if(g.b===null)return"適量"; let v=g.b*family/4;
+  if(g.u==="g"||g.u==="ml"){v=Math.round(v/10)*10;if(v<10)v=10;return v+g.u;}
+  v=Math.round(v*2)/2; return v+g.u; }
+
+function pick(cat,opt){
+  let cands=DISHES.filter(x=>x.cat===cat&&seasonOK(x)&&cuisineOK(x)&&!opt.used.has(x.name));
+  if(!cands.length) cands=DISHES.filter(x=>x.cat===cat&&seasonOK(x)&&cuisineOK(x));
+  if(!cands.length){ opt.used.clear(); cands=DISHES.filter(x=>x.cat===cat&&cuisineOK(x)); }
+  if(!cands.length) cands=DISHES.filter(x=>x.cat===cat);
+  let best=null,bs=-1e9;
+  cands.forEach(x=>{
+    let s=Math.random()*0.9;
+    if(favorites.has(x.name)) s+=2.6;
+    s+=fridgeMatchCount(x)*1.3;
+    if(!x.seasons.includes("all")&&x.seasons.includes(state.season)) s+=1.0;
+    if(cat==="main"){
+      if(opt.lastProtein&&x.protein===opt.lastProtein) s-=2.2;
+      if((opt.pcount[x.protein]||0)>=2) s-=1.6;
+      if(opt.oneplateCount>=3&&x.oneplate) s-=3;
+    }
+    if(s>bs){bs=s;best=x;}
+  });
+  opt.used.add(best.name); return best;
+}
+function pickStaple(last){
+  let cands=DISHES.filter(x=>x.slot==="staple"&&x.meal==="dinner"&&seasonOK(x)&&cuisineOK(x));
+  if(!cands.length) cands=DISHES.filter(x=>x.slot==="staple"&&x.meal==="dinner");
+  let total=0; const w=cands.map(x=>{let wt=x.weight||1;
+    if(favorites.has(x.name))wt*=4;
+    if(!x.seasons.includes("all")&&x.seasons.includes(state.season))wt*=1.6;
+    if(x.name===last)wt*=0.2; total+=wt; return{x,wt};});
+  let r=Math.random()*total; for(const e of w){ r-=e.wt; if(r<=0)return e.x; } return cands[0];
+}
+function pickSlot(meal,slot,opt){
+  const allowAny=meal!=="breakfast";
+  const ok=x=> x.slot===slot && (x.meal===meal||(allowAny&&x.meal==="any"));
+  const ex=x=> opt.extra&&opt.extra.has(x.name);
+  let pool=DISHES.filter(x=>ok(x)&&seasonOK(x)&&cuisineOK(x)&&!opt.used.has(x.name)&&!ex(x));
+  if(!pool.length)pool=DISHES.filter(x=>ok(x)&&cuisineOK(x)&&!opt.used.has(x.name)&&!ex(x));
+  if(!pool.length)pool=DISHES.filter(x=>ok(x)&&!opt.used.has(x.name)&&!ex(x));
+  if(!pool.length)pool=DISHES.filter(x=>ok(x)&&!opt.used.has(x.name));
+  if(!pool.length)pool=DISHES.filter(x=>ok(x));
+  if(!pool.length)return null;
+  let best=null,bs=-1e9;
+  pool.forEach(x=>{ let s=Math.random()*0.9;
+    if(favorites.has(x.name))s+=2.6;
+    s+=fridgeMatchCount(x)*1.3;
+    if(!x.seasons.includes("all")&&x.seasons.includes(state.season))s+=1.0;
+    if(meal==="dinner"&&slot==="main"){
+      if(opt.lastProtein&&x.protein===opt.lastProtein)s-=2.2;
+      if((opt.pcount&&opt.pcount[x.protein]||0)>=2)s-=1.6;
+      if(opt.oneplateCount>=3&&x.oneplate)s-=3;
+    }
+    if(s>bs){bs=s;best=x;} });
+  opt.used.add(best.name); if(opt.extra)opt.extra.add(best.name); return best;
+}
+function composeMeal(type,ctx,dayUsed){
+  if(type==="breakfast"){ const u=ctx.b;
+    const st=pickSlot("breakfast","staple",{used:u.staple,extra:dayUsed}), mn=pickSlot("breakfast","main",{used:u.main,extra:dayUsed}), sd=pickSlot("breakfast","side",{used:u.side,extra:dayUsed});
+    const slots=[["staple",st],["main",mn],["side",sd]].filter(s=>s[1]);
+    const m={type,slots}; m.uses=mealUses(m); return m;
+  }
+  if(type==="lunch"){ const u=ctx.l;
+    const mn=pickSlot("lunch","main",{used:u.main,extra:dayUsed}), sd=pickSlot("lunch","side",{used:u.side,extra:dayUsed});
+    const slots=[["main",mn],["side",sd]].filter(s=>s[1]);
+    const m={type,slots}; m.uses=mealUses(m); return m;
+  }
+  const o=ctx.d;
+  const mn=pickSlot("dinner","main",{used:o.usedMain,extra:dayUsed,lastProtein:o.lastProtein,pcount:o.pcount,oneplateCount:o.oneplateCount});
+  o.lastProtein=mn.protein; o.pcount[mn.protein]=(o.pcount[mn.protein]||0)+1; if(mn.oneplate)o.oneplateCount++;
+  const sd=pickSlot("dinner","side",{used:o.usedSide,extra:dayUsed});
+  const sp=pickSlot("dinner","soup",{used:o.usedSoup,extra:dayUsed});
+  const st=mn.oneplate?null:pickStaple(o.lastStaple); if(st)o.lastStaple=st.name;
+  const slots=[["staple",st],["main",mn],["side",sd],["soup",sp]].filter(s=>s[1]);
+  const m={type,slots,point:nutritionPoint(mn,sd)}; m.uses=mealUses(m); return m;
+}
+function mealUses(m){ const s=new Set();
+  m.slots.forEach(([k,dsh])=>(dsh.ing||[]).forEach(g=>{
+    if(PANTRY.has(g.i))return; state.ingredients.forEach(f=>{if(g.i.includes(f.name)||f.name.includes(g.i))s.add(f.name);});}));
+  return [...s]; }
+function generate(){
+  const ctx={ d:{usedMain:new Set(),usedSide:new Set(),usedSoup:new Set(),pcount:{},lastProtein:null,lastStaple:null,oneplateCount:0},
+    b:{staple:new Set(),main:new Set(),side:new Set()}, l:{main:new Set(),side:new Set()} };
+  const week=DAYS.map(day=>{
+    const mp=state.mealPlan[day]||{};
+    const dayUsed=new Set();
+    const meals=MEAL_TYPES.filter(mt=>mp[mt.key]).map(mt=>composeMeal(mt.key,ctx,dayUsed));
+    return {day,meals};
+  }).filter(dd=>dd.meals.length);
+  state.plan={week,shopping:computeShopping(week),balance:computeBalance(week),
+    seasonNote:`${SEASONS[state.season].label}の旬と${[...state.cuisines].join("・")}のジャンルから、${state.family}人分で組み立てました。`};
+  renderResults();
+  const r=document.getElementById("results"); if(r)r.scrollIntoView({behavior:"smooth",block:"start"});
+}
+function eachDish(week,fn){ week.forEach(dd=>dd.meals.forEach(m=>m.slots.forEach(([k,dsh])=>fn(dsh,m,dd)))); }
+function computeShopping(week){ const set=new Set();
+  eachDish(week,dsh=>(dsh.ing||[]).forEach(g=>{ if(!PANTRY.has(g.i)&&!fridgeMatch(g.i))set.add(g.i); })); return [...set].slice(0,24); }
+function computeBalance(week){ const proteins=new Set(),vegs=new Set(); let hasB=false,hasL=false;
+  week.forEach(dd=>dd.meals.forEach(m=>{ if(m.type==="breakfast")hasB=true; if(m.type==="lunch")hasL=true;
+    m.slots.forEach(([k,dsh])=>{ if(k==="main"&&dsh.protein)proteins.add(dsh.protein);
+      (dsh.ing||[]).forEach(g=>{if(!PANTRY.has(g.i)&&isVeg(g.i))vegs.add(g.i);}); }); }));
+  const pnames=[...proteins].filter(Boolean).map(p=>PJP[p]).filter(Boolean);
+  const meals=["夕食",hasL?"昼食":null,hasB?"朝食":null].filter(Boolean).reverse().join("・");
+  return `${meals}を通して、${pnames.join("・")}など${pnames.length}種のたんぱく質と約${vegs.size}種類の野菜を取り入れた献立です。主菜のたんぱく源が偏らないよう組み、汁物や副菜で野菜を補えるようにしています。`; }
+function swapDish(idx,mealType,slot){ const dd=state.plan.week[idx]; if(!dd)return;
+  const meal=dd.meals.find(m=>m.type===mealType); if(!meal)return;
+  const entry=meal.slots.find(e=>e[0]===slot); const cur=entry?entry[1]:null;
+  const dayNames=new Set(); dd.meals.forEach(m=>m.slots.forEach(([k,dsh])=>{ if(!(m.type===mealType&&k===slot))dayNames.add(dsh.name); }));
+  const next=pickSlot(mealType,slot,{used:new Set(cur?[cur.name]:[]),extra:dayNames,pcount:{},oneplateCount:0});
+  if(!next)return;
+  if(entry)entry[1]=next; else meal.slots.push([slot,next]);
+  if(mealType==="dinner"&&slot==="main"){
+    const si=meal.slots.findIndex(e=>e[0]==="staple");
+    if(next.oneplate){ if(si>=0)meal.slots.splice(si,1); }
+    else if(si<0){ const st=pickStaple(null); meal.slots.unshift(["staple",st]); }
+    const sd=meal.slots.find(e=>e[0]==="side"); meal.point=nutritionPoint(next, sd?sd[1]:next);
+  } else if(mealType==="dinner"&&slot==="side"){
+    const mn=meal.slots.find(e=>e[0]==="main"); meal.point=nutritionPoint(mn?mn[1]:next, next);
+  }
+  meal.uses=mealUses(meal);
+  state.plan.shopping=computeShopping(state.plan.week); state.plan.balance=computeBalance(state.plan.week);
+  renderResults(true); }
+function toggleFav(nm){ if(favorites.has(nm))favorites.delete(nm); else favorites.add(nm); saveFav();
+  if(state.plan)renderResults(true); if(state.modalDish===nm)openRecipe(nm); }
+function isVeg(i){ return !MEAT.has(i)&&!PANTRY.has(i)&&!i.includes("わかめ")&&!i.includes("ひじき")&&!i.includes("春雨")&&i!=="コーン"&&i!=="米"&&!i.includes("パスタ")&&!i.includes("マカロニ")&&!i.includes("皮"); }
+function nutritionPoint(main,side){ const p=PJP[main.protein]||"たんぱく質"; let veg=null;
+  (side.ing||[]).forEach(g=>{if(!veg&&isVeg(g.i))veg=g.i;});
+  return veg?`${p}＋${veg}でバランス◎`:`${p}でしっかりたんぱく質`; }
+
+function applyTheme(){ const s=SEASONS[state.season],r=document.documentElement.style;
+  ["primary","accent","paper","wash","line","ink","muted"].forEach(k=>r.setProperty("--"+k,s[k]));
+  document.getElementById("stamp").innerHTML=`<b>${s.label}</b><span>${s.range}</span>`;
+  document.getElementById("seasonLabel").textContent=`— ${s.label}の旬 —`; }
+function renderList(){ const el=document.getElementById("list");
+  if(!state.ingredients.length){el.innerHTML=`<p class="empty">まだ入力されていません。下の食材からも選べます。</p>`;return;}
+  el.innerHTML=state.ingredients.map(it=>`<div class="li">
+    <span class="li-name">${esc(it.name)}</span>
+    <span class="qty"><button data-act="dec" data-name="${esc(it.name)}">−</button><span class="c mincho">${it.count}</span><button data-act="inc" data-name="${esc(it.name)}">＋</button></span>
+    <select class="unit" data-act="unit" data-name="${esc(it.name)}">${UNITS.map(u=>`<option ${u===it.unit?"selected":""}>${u}</option>`).join("")}</select>
+    <button class="del" data-act="del" data-name="${esc(it.name)}">×</button></div>`).join("");
+}
+function renderSuggestions(){ const ns=nameSet();
+  document.getElementById("sugGroups").innerHTML=SUGGEST_GROUPS.map(g=>
+    `<p class="suglabel">— ${g.label} —</p><div class="sugs">${g.items.map(it=>
+      `<button class="chip" data-act="add-sug" data-name="${esc(it)}" ${ns.has(it)?"disabled":""}>${it}</button>`).join("")}</div>`).join("");
+  document.getElementById("sugSeason").innerHTML=SEASONS[state.season].suggest.map(it=>
+    `<button class="chip" data-act="add-sug" data-name="${esc(it)}" ${ns.has(it)?"disabled":""}>${it}</button>`).join("");
+}
+function renderSeasonTabs(){ document.getElementById("seasonTabs").innerHTML=Object.entries(SEASONS).map(([k,v])=>
+  `<button class="stab ${state.season===k?"on":""}" data-act="season" data-season="${k}"><b>${v.label}</b><span>${v.range}</span></button>`).join(""); }
+function renderCuisineTabs(){ document.getElementById("cuisineTabs").innerHTML=CUISINES.map(c=>
+  `<button class="ctab ${state.cuisines.has(c)?"on":""}" data-act="cuisine" data-c="${c}">${c}食</button>`).join(""); }
+function renderMatrix(){
+  const head=`<div class="mcorner"></div>`+MEAL_TYPES.map(mt=>{
+    const all=DAYS.every(d=>state.mealPlan[d][mt.key]);
+    return `<button class="mcol${all?" on":""}" data-act="mealcol" data-meal="${mt.key}">${mt.label}</button>`;}).join("");
+  const rows=DAYS.map(dy=>`<div class="mday mincho">${dy}</div>`+MEAL_TYPES.map(mt=>{
+    const on=state.mealPlan[dy][mt.key];
+    return `<button class="mcell${on?" on":""}" data-act="mealcell" data-day="${dy}" data-meal="${mt.key}">${on?"●":"○"}</button>`;}).join("")).join("");
+  document.getElementById("mealMatrix").innerHTML=head+rows;
+}
+function dishRow(dish,key,dayIdx,mealType){
+  const fav=favorites.has(dish.name);
+  const bclass=key==="soup"?"b-soup":key==="side"?"b-side":key==="staple"?"b-staple":"b-main";
+  const badge=key==="staple"?"飯":key==="soup"?"汁":key==="side"?"副":"主";
+  return `<div class="dishrow">
+    <button class="dish" data-act="recipe" data-dish="${esc(dish.name)}"><span class="badge ${bclass}">${badge}</span><span><span class="dname">${esc(dish.name)}</span><span class="dnote">${esc(dish.note||"")}</span></span></button>
+    <button class="ic fav${fav?" on":""}" data-act="fav" data-dish="${esc(dish.name)}" aria-label="お気に入り">${fav?"♥":"♡"}</button>
+    <button class="ic swap" data-act="swap" data-day="${dayIdx}" data-meal="${mealType}" data-slot="${key}" aria-label="入れ替え">↻</button>
+  </div>`;
+}
+function renderResults(skip){ const el=document.getElementById("results"); if(!state.plan){el.innerHTML="";return;}
+  const pl=state.plan;
+  if(!pl.week.length){ el.innerHTML=`<div class="kc-empty-note">つくる食事が選ばれていません。上の表で、曜日ごとに朝・昼・夕を選んでください。</div>`; return; }
+  const dayHtml=pl.week.map((dd,idx)=>{
+    const mealsHtml=dd.meals.map(m=>{
+      const mt=MEAL_TYPES.find(x=>x.key===m.type);
+      const mainSlot=m.slots.find(e=>e[0]==="main");
+      const cz=mainSlot?`<span class="cz">${mainSlot[1].c==="共"?"":mainSlot[1].c+"食"}</span>`:"";
+      const rows=m.slots.map(([key,dish])=>dishRow(dish,key,idx,m.type)).join("");
+      const uses=m.uses.length?`<div class="uses">${m.uses.map(u=>`<span class="use">${esc(u)}</span>`).join("")}</div>`:"";
+      const pt=m.point?`<div class="point"><b>栄養</b><span>${esc(m.point)}</span></div>`:"";
+      return `<div class="meal"><div class="mealhd"><span class="mealname mincho">${mt.label}</span>${cz}</div>${rows}${uses}${pt}</div>`;
+    }).join("");
+    return `<article class="day${skip?" noanim":""}" style="animation-delay:${idx*0.05}s"><div class="dayhd"><span class="dow mincho">${dd.day}<small>曜日</small></span></div>${mealsHtml}</article>`;
+  }).join("");
+  el.innerHTML=`<p class="note">${esc(pl.seasonNote)}</p>
+    <div class="resultbar"><button class="regen" data-act="gen">献立をまるごと作り直す ↻</button></div>
+    <div class="grid">${dayHtml}</div>
+    <section class="panel"><h2 class="h mincho">栄養バランス</h2><p style="margin:0;font-size:14.5px">${esc(pl.balance)}</p></section>
+    ${pl.shopping.length?`<section class="panel shop"><h2 class="h mincho">買い足しリスト <small>冷蔵庫にないもの</small></h2><ul>${pl.shopping.map(s=>`<li>${esc(s)}</li>`).join("")}</ul></section>`:""}`;
+}
+function openRecipe(name){ const dish=DISHES.find(x=>x.name===name); if(!dish)return; state.modalDish=name;
+  const ings=(dish.ing||[]).map(g=>`<div class="ing"><span>${esc(g.i)}</span><span>${esc(fmtAmount(g,state.family))}</span></div>`).join("");
+  const steps=(dish.steps||[]).map(s=>`<li>${esc(s)}</li>`).join("");
+  const fav=favorites.has(dish.name);
+  document.getElementById("modalRoot").innerHTML=`<div class="overlay" data-act="close"><div class="modal" data-stop>
+    <div class="mhd"><div><h3 class="mtitle mincho">${esc(dish.name)}</h3><p class="mserv">${state.family}人分・${dish.c}食</p></div><button class="close" data-act="close">×</button></div>
+    <button class="mfav${fav?" on":""}" data-act="fav" data-dish="${esc(dish.name)}">${fav?"♥ お気に入り登録ずみ":"♡ お気に入りに追加"}</button>
+    <p class="mlabel">材料</p>${ings}<p class="mlabel">作り方</p><ol class="steps">${steps}</ol></div></div>`;
+}
+function closeModal(){ state.modalDish=null; document.getElementById("modalRoot").innerHTML=""; }
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function addIngredient(name){ const v=(name||"").trim(); if(!v||nameSet().has(v))return;
+  const u=guessUnit(v); state.ingredients.push({name:v,unit:u,count:defCount(u)}); renderList(); renderSuggestions(); }
+
+document.addEventListener("click",e=>{ const t=e.target.closest("[data-act]"); if(!t)return;
+  const act=t.dataset.act,name=t.dataset.name;
+  if(act==="add-draft"){const inp=document.getElementById("draft");addIngredient(inp.value);inp.value="";inp.focus();}
+  else if(act==="add-sug")addIngredient(name);
+  else if(act==="inc"||act==="dec"){const it=state.ingredients.find(i=>i.name===name);if(it){const dl=act==="inc"?1:-1;it.count=Math.max(minFor(it.unit),it.count+dl*stepFor(it.unit));renderList();}}
+  else if(act==="del"){state.ingredients=state.ingredients.filter(i=>i.name!==name);renderList();renderSuggestions();}
+  else if(act==="fam-inc"){state.family=Math.min(12,state.family+1);document.getElementById("famNum").textContent=state.family;if(state.plan)generate();}
+  else if(act==="fam-dec"){state.family=Math.max(1,state.family-1);document.getElementById("famNum").textContent=state.family;if(state.plan)generate();}
+  else if(act==="season"){state.season=t.dataset.season;applyTheme();renderSuggestions();renderSeasonTabs();}
+  else if(act==="cuisine"){const c=t.dataset.c;if(state.cuisines.has(c)){if(state.cuisines.size>1)state.cuisines.delete(c);}else state.cuisines.add(c);renderCuisineTabs();}
+  else if(act==="mealcell"){const d=t.dataset.day,mk=t.dataset.meal;state.mealPlan[d][mk]=!state.mealPlan[d][mk];renderMatrix();}
+  else if(act==="mealcol"){const mk=t.dataset.meal;const all=DAYS.every(d=>state.mealPlan[d][mk]);DAYS.forEach(d=>state.mealPlan[d][mk]=!all);renderMatrix();}
+  else if(act==="preset"){const p=t.dataset.p;DAYS.forEach(d=>{state.mealPlan[d]={breakfast:p==="all",lunch:p==="all",dinner:true};});renderMatrix();}
+  else if(act==="gen")generate();
+  else if(act==="recipe")openRecipe(t.dataset.dish);
+  else if(act==="fav")toggleFav(t.dataset.dish);
+  else if(act==="swap")swapDish(parseInt(t.dataset.day,10),t.dataset.meal,t.dataset.slot);
+  else if(act==="close"){ if(e.target===t||t.classList.contains("close"))closeModal(); }
+});
+document.addEventListener("change",e=>{ const t=e.target.closest("[data-act='unit']"); if(!t)return;
+  const it=state.ingredients.find(i=>i.name===t.dataset.name); if(it){it.unit=t.value;it.count=defCount(t.value);renderList();} });
+document.getElementById("draft").addEventListener("keydown",e=>{ if(e.key==="Enter"){const inp=e.target;addIngredient(inp.value);inp.value="";} });
+
+applyTheme(); renderList(); renderSuggestions(); renderSeasonTabs(); renderCuisineTabs(); renderMatrix();
+</script>
+</body>
+</html>
